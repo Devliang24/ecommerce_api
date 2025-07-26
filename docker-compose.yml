@@ -11,6 +11,7 @@ services:
       SECRET_KEY: "your-secret-key-for-jwt-signing-12345"
       ALGORITHM: "HS256"
       ACCESS_TOKEN_EXPIRE_MINUTES: "30"
+      INIT_DEMO_DATA: "false"  # Set to "true" to initialize demo data on startup
     depends_on:
       mysql:
         condition: service_healthy

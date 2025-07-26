@@ -30,11 +30,14 @@ WORKDIR /app
 # Copy application code
 COPY --chown=appuser:appuser . .
 
+# Make entrypoint script executable
+RUN chmod +x /app/scripts/entrypoint.sh
+
 # Switch to non-root user
 USER appuser
 
 # Expose port
 EXPOSE 8000
 
-# Start application
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Start application using entrypoint script
+CMD ["/app/scripts/entrypoint.sh"]
