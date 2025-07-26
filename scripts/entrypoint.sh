@@ -37,7 +37,7 @@ alembic upgrade head
 # Initialize demo data if enabled
 if [ "$INIT_DEMO_DATA" = "true" ]; then
     echo "Initializing demo data..."
-    python3 init_products.py
+    python3 scripts/init_products.py
     echo "Demo data initialization completed."
 fi
 

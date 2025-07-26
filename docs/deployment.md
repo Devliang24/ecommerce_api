@@ -26,7 +26,7 @@ docker compose up -d
 #### 手动初始化数据
 ```bash
 # 在容器内手动运行初始化脚本
-docker exec ecommerce_api python3 init_products.py
+docker exec ecommerce_api python3 scripts/init_products.py
 ```
 
 ### 3. 启动流程
@@ -44,7 +44,7 @@ docker exec ecommerce_api python3 init_products.py
 
 ### 5. 自定义初始化
 
-如需自定义初始化数据，可以修改 `init_products.py` 文件：
+如需自定义初始化数据，可以修改 `scripts/init_products.py` 文件：
 
 - 修改商品分类
 - 修改商品数据

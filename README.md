@@ -41,8 +41,11 @@ cd demo_api
 ### 2. 使用Docker部署
 
 ```bash
-# 构建并启动所有服务
+# 生产环境部署（不初始化演示数据）
 docker compose up --build -d
+
+# 开发环境部署（自动初始化演示数据）
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build -d
 
 # 查看服务状态
 docker compose ps
@@ -59,14 +62,21 @@ API将在端口9099启动，支持公网访问
 - **ReDoc文档**: http://110.40.159.145:9099/redoc
 - **健康检查**: http://110.40.159.145:9099/health
 
-### 4. 运行测试
+### 4. 初始化数据（可选）
+
+```bash
+# 手动初始化演示数据
+docker exec ecommerce_api python3 scripts/init_products.py
+```
+
+### 5. 运行测试
 
 ```bash
 # 运行完整测试套件
-python3 -m pytest test_comprehensive.py -v
+python3 -m pytest tests/test_comprehensive.py -v
 
 # 或使用内置测试脚本
-python3 test_comprehensive.py
+python3 tests/test_comprehensive.py
 ```
 
 ## 📚 API文档
@@ -97,10 +107,19 @@ demo_api/
 │   ├── schemas/                # Pydantic模式
 │   └── main.py                # 应用入口
 ├── alembic/                    # 数据库迁移
-├── docker-compose.yml          # Docker编排
+├── docs/                       # 项目文档
+│   └── deployment.md          # 部署文档
+├── scripts/                    # 脚本文件
+│   ├── entrypoint.sh          # 容器启动脚本
+│   └── init_products.py       # 数据初始化脚本
+├── tests/                      # 测试文件
+│   ├── test_comprehensive.py  # 综合测试
+│   └── test_unified_api.py    # 统一API测试
+├── docker-compose.yml          # Docker编排配置
+├── docker-compose.dev.yml      # 开发环境配置
 ├── Dockerfile                  # API容器配置
 ├── requirements.txt            # Python依赖
-└── test_comprehensive.py       # 综合测试
+└── README.md                   # 项目说明
 ```
 
 ## 🔧 配置
@@ -114,6 +133,9 @@ environment:
   DATABASE_URL: "mysql+aiomysql://ecommerce:password123@mysql:3306/ecommerce"
   REDIS_URL: "redis://redis:6379/0"
   SECRET_KEY: "your-secret-key-for-jwt-signing-12345"
+  ALGORITHM: "HS256"
+  ACCESS_TOKEN_EXPIRE_MINUTES: "30"
+  INIT_DEMO_DATA: "false"  # 是否初始化演示数据
 ```
 
 ### 数据库
@@ -149,10 +171,10 @@ environment:
 
 ```bash
 # 运行单个测试
-python3 -m pytest test_comprehensive.py::TestECommerceAPI::test_15_get_user_orders -v
+python3 -m pytest tests/test_comprehensive.py::TestECommerceAPI::test_15_get_user_orders -v
 
 # 运行特定模块测试
-python3 -m pytest test_comprehensive.py -k "order" -v
+python3 -m pytest tests/test_comprehensive.py -k "order" -v
 ```
 
 ## 🔐 认证与授权
