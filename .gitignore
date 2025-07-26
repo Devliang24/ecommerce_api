@@ -227,3 +227,6 @@ alembic/versions/*.pyc
 
 # Docker
 .dockerignore
+
+# Claude Code specific
+.claude/
