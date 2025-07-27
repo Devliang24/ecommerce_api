@@ -15,13 +15,18 @@ docs/
 
 ## 快速导航
 
-### 部署与运维
-- [部署指南](./deployment.md) - Docker 部署、环境配置、数据初始化
+### 🚀 快速开始
+- 一键启动: `./scripts/quick-start.sh`
+- 健康检查: `./scripts/health-check.sh`
+- 运行测试: `./scripts/test.sh`
 
-### 开发文档
-- [项目实施计划](./development/projectplan.md) - 项目架构、技术栈、实施步骤
+### 📖 部署与运维
+- [部署指南](./deployment.md) - 轻量化部署、接口概览、测试验证
 
-### 内部文档
+### 🔧 开发文档
+- [项目实施计划](./development/projectplan.md) - 核心版本架构、技术栈、实施成果
+
+### 📝 内部文档
 - [Claude 配置](./internal/CLAUDE.md) - Claude Code 工作流程和配置
 - [项目需求](./internal/project_requirements.md) - 原始项目需求和架构设计
 
