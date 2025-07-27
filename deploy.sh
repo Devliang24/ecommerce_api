@@ -1,7 +1,7 @@
 #!/bin/bash
 # Quick deployment script for Mock mode
 
-echo "🚀 E-commerce API Mock Mode Deployment"
+echo "🚀 E-commerce API Lightweight Deployment"
 echo "======================================"
 
 # Check if Docker is installed
@@ -18,11 +18,11 @@ fi
 
 # Build the container
 echo "📦 Building container..."
-docker compose -f docker-compose.mock.yml build
+docker compose build
 
 # Start the container
 echo "🏃 Starting container..."
-docker compose -f docker-compose.mock.yml up -d
+docker compose up -d
 
 # Wait for the service to be ready
 echo "⏳ Waiting for service to be ready..."
@@ -40,5 +40,5 @@ echo "   - API Documentation: http://localhost:9099/docs"
 echo "   - Health Check: http://localhost:9099/health"
 echo "   - API Base URL: http://localhost:9099/api/v1"
 echo ""
-echo "🔍 View logs: docker compose -f docker-compose.mock.yml logs -f"
-echo "🛑 Stop service: docker compose -f docker-compose.mock.yml down"
+echo "🔍 View logs: docker compose logs -f"
+echo "🛑 Stop service: docker compose down"

@@ -8,14 +8,7 @@ class Settings(BaseSettings):
     VERSION: str = "1.0.0"
     DESCRIPTION: str = "FastAPI E-commerce Backend System"
     
-    # Mock Mode Configuration
-    USE_MOCK_DB: bool = True  # Set to True for lightweight mode
-    
-    # Database Configuration (ignored in mock mode)
-    DATABASE_URL: Optional[str] = None
-    
-    # Redis Configuration (ignored in mock mode)
-    REDIS_URL: Optional[str] = None
+    # Lightweight Mode - No external dependencies needed
     
     # JWT Configuration
     SECRET_KEY: str

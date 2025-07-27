@@ -12,16 +12,7 @@ import uuid
 from app.core.config import settings
 from app.api.v1.api import api_router
 from app.core.utils import convert_datetime_to_str
-
-# Conditional imports based on mock mode
-if settings.USE_MOCK_DB:
-    from app.mock.redis_client import mock_redis_client as redis_client
-    # Mock doesn't need table creation
-    async def create_tables():
-        pass
-else:
-    from app.core.redis_client import redis_client
-    from app.db.session import create_tables
+from app.mock.redis_client import mock_redis_client as redis_client
 
 
 # Configure logging
@@ -36,18 +27,7 @@ async def lifespan(app: FastAPI):
     logger.info("Starting up E-commerce API...")
     
     try:
-        if settings.USE_MOCK_DB:
-            logger.info("Using mock database and cache")
-        else:
-            # Connect to Redis
-            await redis_client.connect()
-            logger.info("Connected to Redis")
-        
-        # Create database tables (no-op for mock)
-        await create_tables()
-        if not settings.USE_MOCK_DB:
-            logger.info("Database tables created/verified")
-        
+        logger.info("Using lightweight mock mode - no external dependencies")
         logger.info("Startup complete")
         
         yield
@@ -60,13 +40,8 @@ async def lifespan(app: FastAPI):
         # Shutdown
         logger.info("Shutting down E-commerce API...")
         
-        try:
-            if not settings.USE_MOCK_DB:
-                # Disconnect from Redis
-                await redis_client.disconnect()
-                logger.info("Disconnected from Redis")
-        except Exception as e:
-            logger.error(f"Error during Redis disconnect: {e}")
+        # No cleanup needed for mock mode
+        pass
         
         logger.info("Shutdown complete")
 
@@ -175,11 +150,8 @@ async def general_exception_handler(request: Request, exc: Exception):
 async def health_check():
     """Health check endpoint with unified response format"""
     try:
-        # Check Redis connection
-        if settings.USE_MOCK_DB:
-            redis_status = "mock"
-        else:
-            redis_status = "connected" if redis_client.redis else "disconnected"
+        # Mock mode status
+        redis_status = "mock"
         
         health_data = {
             "status": "healthy",

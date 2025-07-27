@@ -1,4 +1,0 @@
-services:
-  api:
-    environment:
-      INIT_DEMO_DATA: "true"  # Enable demo data initialization for development

@@ -1,43 +1,31 @@
+# Lightweight E-commerce API Dockerfile
 FROM python:3.11-slim
-
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
-
-# Install system dependencies with faster mirror
-RUN sed -i 's/deb.debian.org/mirrors.ustc.edu.cn/g' /etc/apt/sources.list.d/debian.sources || \
-    sed -i 's/deb.debian.org/mirrors.aliyun.com/g' /etc/apt/sources.list || \
-    echo "Using default mirrors" && \
-    apt-get update && apt-get install -y --no-install-recommends \
-    pkg-config \
-    default-libmysqlclient-dev \
-    gcc \
-    && apt-get clean && rm -rf /var/lib/apt/lists/*
-
-# Create non-root user
-RUN useradd --create-home --shell /bin/bash appuser
-
-# Use faster pip mirror and install dependencies
-COPY requirements.txt .
-RUN pip install -i https://pypi.tuna.tsinghua.edu.cn/simple --trusted-host pypi.tuna.tsinghua.edu.cn \
-    --no-cache-dir -r requirements.txt || \
-    pip install --no-cache-dir -r requirements.txt
 
 # Set working directory
 WORKDIR /app
 
+# Install system dependencies including curl for healthcheck
+RUN apt-get update && apt-get install -y \
+    gcc \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy requirements first for better caching
+COPY requirements.txt .
+
+# Install Python dependencies
+RUN pip install --no-cache-dir -r requirements.txt
+
 # Copy application code
-COPY --chown=appuser:appuser . .
+COPY app/ app/
+COPY .env.example .env
+COPY scripts/start-mock.sh scripts/
 
-# Make entrypoint script executable
-RUN chmod +x /app/scripts/entrypoint.sh
-
-# Switch to non-root user
-USER appuser
+# Make scripts executable
+RUN chmod +x scripts/start-mock.sh
 
 # Expose port
-EXPOSE 8000
+EXPOSE 9099
 
-# Start application using entrypoint script
-CMD ["/app/scripts/entrypoint.sh"]
+# Run the application
+CMD ["scripts/start-mock.sh"]
