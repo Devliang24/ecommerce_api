@@ -1,7 +1,6 @@
 from typing import Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.ext.asyncio import AsyncSession
-from app.core.deps_loader import get_db, user_dao
+from app.core.deps_loader import user_dao
 from app.schemas.user import UserCreate, User
 from app.core.utils import make_response, user_to_dict
 
@@ -11,7 +10,6 @@ router = APIRouter()
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 async def register(
     user_data: UserCreate,
-    db: AsyncSession = Depends(get_db)
 ) -> Dict[str, Any]:
     """
     Register a new user.
@@ -25,7 +23,7 @@ async def register(
     Returns the created user (without password).
     """
     # Check if username already exists
-    existing_user = await user_dao.get_by_username(db, user_data.username)
+    existing_user = await user_dao.get_by_username( user_data.username)
     if existing_user:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -33,7 +31,7 @@ async def register(
         )
     
     # Check if email already exists
-    existing_email = await user_dao.get_by_email(db, user_data.email)
+    existing_email = await user_dao.get_by_email( user_data.email)
     if existing_email:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -48,7 +46,7 @@ async def register(
         user_dict["role"] = "user"
     
     # Create user
-    user = await user_dao.create_user(db, user_dict)
+    user = await user_dao.create_user( user_dict)
     
     return make_response(
         success=True,

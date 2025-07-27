@@ -1,18 +1,18 @@
-from sqlalchemy import Column, Integer, String, Boolean, DateTime, Text
-from sqlalchemy.sql import func
-from app.db.session import Base
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Optional
 
 
-class User(Base):
-    __tablename__ = "users"
-    
-    id = Column(Integer, primary_key=True, index=True)
-    username = Column(String(100), unique=True, index=True, nullable=False)
-    email = Column(String(255), unique=True, index=True, nullable=False)
-    hashed_password = Column(String(255), nullable=False)
-    full_name = Column(String(255), nullable=True)
-    shipping_address = Column(Text, nullable=True)
-    role = Column(String(50), nullable=False)  # user, admin
-    is_active = Column(Boolean, default=True, nullable=False)
-    created_at = Column(DateTime(timezone=True), server_default=func.now())
-    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+@dataclass
+class User:
+    """用户模型 - 轻量化版本"""
+    id: int
+    username: str
+    email: str
+    hashed_password: str
+    role: str = "user"  # user, admin
+    full_name: Optional[str] = None
+    shipping_address: Optional[str] = None
+    is_active: bool = True
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None

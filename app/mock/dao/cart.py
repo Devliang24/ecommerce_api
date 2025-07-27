@@ -7,7 +7,7 @@ from app.mock.database import mock_db
 class MockCartDAO:
     """Mock implementation of Cart DAO"""
     
-    async def get_cart(self, db, user_id: int) -> Dict[str, Any]:
+    async def get_cart(self, user_id: int) -> Dict[str, Any]:
         """Get user's cart"""
         cart = mock_db.carts.get(user_id, {})
         
@@ -38,7 +38,7 @@ class MockCartDAO:
             "updated_at": cart.get("updated_at", datetime.utcnow())
         }
     
-    async def add_item(self, db, user_id: int, product_id: int, quantity: int) -> Dict[str, Any]:
+    async def add_item(self, user_id: int, product_id: int, quantity: int) -> Dict[str, Any]:
         """Add item to cart"""
         # Initialize cart if not exists
         if user_id not in mock_db.carts:
@@ -64,7 +64,7 @@ class MockCartDAO:
         
         return await self.get_cart(db, user_id)
     
-    async def update_item(self, db, user_id: int, product_id: int, quantity: int) -> Dict[str, Any]:
+    async def update_item(self, user_id: int, product_id: int, quantity: int) -> Dict[str, Any]:
         """Update item quantity in cart"""
         if user_id not in mock_db.carts:
             mock_db.carts[user_id] = {}
@@ -86,7 +86,7 @@ class MockCartDAO:
         
         return await self.get_cart(db, user_id)
     
-    async def remove_item(self, db, user_id: int, product_id: int) -> Dict[str, Any]:
+    async def remove_item(self, user_id: int, product_id: int) -> Dict[str, Any]:
         """Remove item from cart"""
         if user_id in mock_db.carts and str(product_id) in mock_db.carts[user_id]:
             del mock_db.carts[user_id][str(product_id)]
@@ -94,13 +94,13 @@ class MockCartDAO:
         
         return await self.get_cart(db, user_id)
     
-    async def clear_cart(self, db, user_id: int) -> bool:
+    async def clear_cart(self, user_id: int) -> bool:
         """Clear user's cart"""
         if user_id in mock_db.carts:
             mock_db.carts[user_id] = {"updated_at": datetime.utcnow()}
         return True
     
-    async def get_cart_items_for_checkout(self, db, user_id: int) -> list:
+    async def get_cart_items_for_checkout(self, user_id: int) -> list:
         """Get cart items for checkout"""
         cart = mock_db.carts.get(user_id, {})
         items = []

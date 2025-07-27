@@ -9,7 +9,7 @@ from app.mock.database import mock_db
 class MockProductDAO:
     """Mock implementation of Product DAO"""
     
-    async def get_by_id(self, db, product_id: int) -> Optional[Product]:
+    async def get_by_id(self, product_id: int) -> Optional[Product]:
         """Get product by ID"""
         product_data = mock_db.products.get(product_id)
         if product_data:
@@ -22,7 +22,7 @@ class MockProductDAO:
             return product
         return None
     
-    async def create_product(self, db, product_data: dict) -> Product:
+    async def create_product(self, product_data: dict) -> Product:
         """Create new product"""
         product_id = mock_db.get_next_product_id()
         
@@ -49,7 +49,7 @@ class MockProductDAO:
         
         return product
     
-    async def update_product(self, db, product: Product, update_data: dict) -> Product:
+    async def update_product(self, product: Product, update_data: dict) -> Product:
         """Update product"""
         if product.id in mock_db.products:
             # Update fields
@@ -68,14 +68,14 @@ class MockProductDAO:
             return updated_product
         return product
     
-    async def delete_product(self, db, product_id: int) -> bool:
+    async def delete_product(self, product_id: int) -> bool:
         """Delete product"""
         if product_id in mock_db.products:
             del mock_db.products[product_id]
             return True
         return False
     
-    async def get_products(self, db, skip: int = 0, limit: int = 20, **filters) -> List[Product]:
+    async def get_products(self, skip: int = 0, limit: int = 20, **filters) -> List[Product]:
         """Get list of products with filters"""
         products = list(mock_db.products.values())
         
@@ -114,7 +114,7 @@ class MockProductDAO:
         
         return result
     
-    async def count_products(self, db, **filters) -> int:
+    async def count_products(self, **filters) -> int:
         """Count products with filters"""
         products = list(mock_db.products.values())
         
@@ -133,7 +133,7 @@ class MockProductDAO:
         
         return len(products)
     
-    async def search_products(self, db, keyword: str, skip: int = 0, limit: int = 20) -> List[Product]:
+    async def search_products(self, keyword: str, skip: int = 0, limit: int = 20) -> List[Product]:
         """Search products by keyword"""
         keyword_lower = keyword.lower()
         
@@ -162,7 +162,7 @@ class MockProductDAO:
         
         return result
     
-    async def count_search_results(self, db, keyword: str) -> int:
+    async def count_search_results(self, keyword: str) -> int:
         """Count search results"""
         keyword_lower = keyword.lower()
         
@@ -174,7 +174,7 @@ class MockProductDAO:
         
         return count
     
-    async def update_stock(self, db, product_id: int, quantity_delta: int) -> bool:
+    async def update_stock(self, product_id: int, quantity_delta: int) -> bool:
         """Update product stock"""
         if product_id in mock_db.products:
             mock_db.products[product_id]["stock"] += quantity_delta

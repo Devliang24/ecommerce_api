@@ -1,7 +1,7 @@
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
-from sqlalchemy.ext.asyncio import AsyncSession
-from app.core.deps_loader import get_db, product_dao, category_dao
+
+from app.core.deps_loader import product_dao, category_dao
 from app.api.deps import get_current_admin_user
 from app.schemas.product import ProductCreate
 from app.models.user import User
@@ -14,7 +14,7 @@ router = APIRouter()
 async def create_product(
     product_data: ProductCreate,
     current_admin: User = Depends(get_current_admin_user),
-    db: AsyncSession = Depends(get_db)
+
 ):
     """
     Create a new product.
@@ -42,7 +42,7 @@ async def create_product(
         )
     
     # Check if category exists
-    category = await category_dao.get_by_id(db, product_data.category_id)
+    category = await category_dao.get_by_id( product_data.category_id)
     if not category:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -51,10 +51,10 @@ async def create_product(
     
     # Create product
     product_dict = product_data.model_dump()
-    product = await product_dao.create_product(db, product_dict)
+    product = await product_dao.create_product( product_dict)
     
     # Get product with category for response
-    product_with_category = await product_dao.get_with_category(db, product.id)
+    product_with_category = await product_dao.get_with_category( product.id)
     return make_response(
         success=True,
         code=201,
@@ -74,7 +74,7 @@ async def get_products(
     search: Optional[str] = Query(None, description="Search in product name and description"),
     sort_by: str = Query("created_at", description="Field to sort by"),
     sort_order: str = Query("desc", regex="^(asc|desc)$", description="Sort order"),
-    db: AsyncSession = Depends(get_db)
+
 ):
     """
     Get products with advanced filtering and pagination.
@@ -135,7 +135,7 @@ async def get_products(
 @router.get("/{product_id}")
 async def get_product_by_id(
     product_id: int,
-    db: AsyncSession = Depends(get_db)
+
 ):
     """
     Get product by ID with category information.
@@ -144,7 +144,7 @@ async def get_product_by_id(
     
     This endpoint is heavily cached for performance.
     """
-    product = await product_dao.get_with_category(db, product_id)
+    product = await product_dao.get_with_category( product_id)
     
     if not product:
         raise HTTPException(
@@ -171,7 +171,7 @@ async def search_products(
     search_term: str,
     skip: int = Query(0, ge=0, description="Number of products to skip"),
     limit: int = Query(20, ge=1, le=100, description="Number of products to return"),
-    db: AsyncSession = Depends(get_db)
+
 ):
     """
     Search products by name or description.
@@ -184,8 +184,8 @@ async def search_products(
             detail="Search term must be at least 2 characters long"
         )
     
-    products = await product_dao.search_products(db, search_term.strip(), skip, limit)
-    total_count = await product_dao.count_search_results(db, search_term.strip())
+    products = await product_dao.search_products( search_term.strip(), skip, limit)
+    total_count = await product_dao.count_search_results( search_term.strip())
     
     return make_paginated_response(
         items=products,

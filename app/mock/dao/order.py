@@ -9,7 +9,7 @@ from app.mock.database import mock_db
 class MockOrderDAO:
     """Mock implementation of Order DAO"""
     
-    async def get_by_id(self, db, order_id: int) -> Optional[Order]:
+    async def get_by_id(self, order_id: int) -> Optional[Order]:
         """Get order by ID"""
         order_data = mock_db.orders.get(order_id)
         if order_data:
@@ -34,7 +34,7 @@ class MockOrderDAO:
             return order
         return None
     
-    async def create_order(self, db, user_id: int, order_data: dict) -> Order:
+    async def create_order(self, user_id: int, order_data: dict) -> Order:
         """Create new order"""
         order_id = mock_db.get_next_order_id()
         
@@ -87,7 +87,7 @@ class MockOrderDAO:
         
         return order
     
-    async def update_order(self, db, order: Order, update_data: dict) -> Order:
+    async def update_order(self, order: Order, update_data: dict) -> Order:
         """Update order"""
         if order.id in mock_db.orders:
             # Update fields
@@ -100,7 +100,7 @@ class MockOrderDAO:
             return await self.get_by_id(db, order.id)
         return order
     
-    async def get_user_orders(self, db, user_id: int, skip: int = 0, limit: int = 20, **filters) -> List[Order]:
+    async def get_user_orders(self, user_id: int, skip: int = 0, limit: int = 20, **filters) -> List[Order]:
         """Get user's orders"""
         user_orders = []
         
@@ -137,7 +137,7 @@ class MockOrderDAO:
         
         return result
     
-    async def count_user_orders(self, db, user_id: int, **filters) -> int:
+    async def count_user_orders(self, user_id: int, **filters) -> int:
         """Count user's orders"""
         count = 0
         for order_data in mock_db.orders.values():
@@ -148,7 +148,7 @@ class MockOrderDAO:
                 count += 1
         return count
     
-    async def get_all_orders(self, db, skip: int = 0, limit: int = 20, **filters) -> List[Order]:
+    async def get_all_orders(self, skip: int = 0, limit: int = 20, **filters) -> List[Order]:
         """Get all orders (admin)"""
         all_orders = list(mock_db.orders.values())
         
@@ -190,7 +190,7 @@ class MockOrderDAO:
         
         return result
     
-    async def count_all_orders(self, db, **filters) -> int:
+    async def count_all_orders(self, **filters) -> int:
         """Count all orders"""
         all_orders = list(mock_db.orders.values())
         
@@ -203,7 +203,7 @@ class MockOrderDAO:
         
         return len(all_orders)
     
-    async def get_order_stats(self, db) -> dict:
+    async def get_order_stats(self) -> dict:
         """Get order statistics"""
         total_orders = len(mock_db.orders)
         total_revenue = sum(o["total_amount"] for o in mock_db.orders.values())

@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.ext.asyncio import AsyncSession
-from app.core.deps_loader import get_db, cart_dao, product_dao
+
+from app.core.deps_loader import cart_dao, product_dao
 from app.api.deps import get_current_user
 from app.schemas.cart import Cart, CartItemCreate
 from app.models.user import User
@@ -11,7 +11,7 @@ router = APIRouter()
 @router.get("/", response_model=Cart)
 async def get_cart(
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
+
 ):
     """
     Get the current user's shopping cart.
@@ -20,7 +20,7 @@ async def get_cart(
     
     Returns the cart with all items, including product details and calculated totals.
     """
-    cart = await cart_dao.get_cart(db, current_user.id)
+    cart = await cart_dao.get_cart( current_user.id)
     return cart
 
 
@@ -28,7 +28,7 @@ async def get_cart(
 async def add_item_to_cart(
     item: CartItemCreate,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
+
 ):
     """
     Add an item to the shopping cart.
@@ -48,7 +48,7 @@ async def add_item_to_cart(
         )
     
     # Check if product exists and is active
-    product = await product_dao.get_by_id(db, item.product_id)
+    product = await product_dao.get_by_id( item.product_id)
     if not product:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -88,7 +88,7 @@ async def add_item_to_cart(
         )
     
     # Return updated cart
-    cart = await cart_dao.get_cart(db, current_user.id)
+    cart = await cart_dao.get_cart( current_user.id)
     return cart
 
 
@@ -96,7 +96,7 @@ async def add_item_to_cart(
 async def remove_item_from_cart(
     product_id: int,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
+
 ):
     """
     Remove an item from the shopping cart.
@@ -121,5 +121,5 @@ async def remove_item_from_cart(
         )
     
     # Return updated cart
-    cart = await cart_dao.get_cart(db, current_user.id)
+    cart = await cart_dao.get_cart( current_user.id)
     return cart

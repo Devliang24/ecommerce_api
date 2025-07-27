@@ -1,17 +1,13 @@
-from sqlalchemy import Column, Integer, String, DateTime, Text
-from sqlalchemy.sql import func
-from sqlalchemy.orm import relationship
-from app.db.session import Base
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Optional
 
 
-class Category(Base):
-    __tablename__ = "categories"
-    
-    id = Column(Integer, primary_key=True, index=True)
-    name = Column(String(255), unique=True, index=True, nullable=False)
-    description = Column(Text, nullable=True)
-    created_at = Column(DateTime(timezone=True), server_default=func.now())
-    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
-    
-    # Relationships
-    products = relationship("Product", back_populates="category", cascade="all, delete-orphan")
+@dataclass
+class Category:
+    """分类模型 - 轻量化版本"""
+    id: int
+    name: str
+    description: Optional[str] = None
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None

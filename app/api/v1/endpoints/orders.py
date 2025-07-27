@@ -1,7 +1,7 @@
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
-from sqlalchemy.ext.asyncio import AsyncSession
-from app.core.deps_loader import get_db, order_dao
+
+from app.core.deps_loader import order_dao
 from app.api.deps import get_current_user, get_current_admin_user
 from app.schemas.order import CheckoutRequest
 from app.models.user import User
@@ -14,7 +14,7 @@ router = APIRouter()
 async def checkout_cart(
     checkout_data: CheckoutRequest,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
+
 ):
     """
     Checkout items from cart to create an order.
@@ -73,7 +73,7 @@ async def get_user_orders(
     sort_by: str = Query("created_at", description="Field to sort by"),
     sort_order: str = Query("desc", regex="^(asc|desc)$", description="Sort order"),
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
+
 ):
     """
     Get current user's order history.
@@ -107,7 +107,7 @@ async def get_user_orders(
         sort_order=sort_order
     )
     
-    total_count = await order_dao.count_user_orders(db, current_user.id, status_filter)
+    total_count = await order_dao.count_user_orders( current_user.id, status_filter)
     
     return make_paginated_response(
         items=orders,
@@ -126,7 +126,7 @@ async def get_all_orders(
     sort_by: str = Query("created_at", description="Field to sort by"),
     sort_order: str = Query("desc", regex="^(asc|desc)$", description="Sort order"),
     current_admin: User = Depends(get_current_admin_user),
-    db: AsyncSession = Depends(get_db)
+
 ):
     """
     Get all orders (admin only).
@@ -159,7 +159,7 @@ async def get_all_orders(
         sort_order=sort_order
     )
     
-    total_count = await order_dao.count_all_orders(db, status_filter)
+    total_count = await order_dao.count_all_orders( status_filter)
     
     return make_paginated_response(
         items=orders,
@@ -174,7 +174,7 @@ async def get_all_orders(
 async def get_order_by_id(
     order_id: int,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
+
 ):
     """
     Get order details by ID.
@@ -182,7 +182,7 @@ async def get_order_by_id(
     Accessible by: User (own orders), Admin (any order)
     """
     # Get order with full details
-    order = await order_dao.get_with_details(db, order_id)
+    order = await order_dao.get_with_details( order_id)
     
     if not order:
         raise HTTPException(

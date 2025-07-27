@@ -1,7 +1,7 @@
 from typing import Optional, Generator
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
-from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.config import settings
 from app.core.security import verify_password
 from app.models.user import User
@@ -16,7 +16,7 @@ basic_auth = HTTPBasic()
 
 async def get_current_user(
     credentials: HTTPBasicCredentials = Depends(basic_auth),
-    db: AsyncSession = Depends(get_db)
+
 ) -> User:
     """Get current authenticated user using HTTP Basic Auth"""
     import logging
@@ -32,7 +32,7 @@ async def get_current_user(
         logger.info(f"Basic Auth attempt: username={credentials.username}")
         
         # Get user by username
-        user = await user_dao.get_by_username(db, credentials.username)
+        user = await user_dao.get_by_username( credentials.username)
         if user is None:
             logger.warning(f"User not found: {credentials.username}")
             raise credentials_exception
@@ -85,7 +85,7 @@ async def get_optional_current_user(
     credentials: Optional[HTTPBasicCredentials] = Depends(
         HTTPBasic(auto_error=False)
     ),
-    db: AsyncSession = Depends(get_db)
+
 ) -> Optional[User]:
     """Get current user if authenticated, None otherwise"""
     if not credentials:
@@ -93,7 +93,7 @@ async def get_optional_current_user(
     
     try:
         # Get user by username
-        user = await user_dao.get_by_username(db, credentials.username)
+        user = await user_dao.get_by_username( credentials.username)
         if user is None:
             return None
         

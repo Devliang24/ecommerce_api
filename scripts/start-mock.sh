@@ -24,5 +24,5 @@ echo "   - Demo User: demo / demo123"
 echo ""
 echo "🔄 Starting server..."
 
-# Start the application
-exec uvicorn app.main:app --host 0.0.0.0 --port 9099 --reload
+# Start the application directly without database migrations
+exec uvicorn app.main:app --host 0.0.0.0 --port 9099

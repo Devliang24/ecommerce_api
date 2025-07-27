@@ -8,21 +8,21 @@ from app.mock.database import mock_db
 class MockCategoryDAO:
     """Mock implementation of Category DAO"""
     
-    async def get_by_id(self, db, category_id: int) -> Optional[Category]:
+    async def get_by_id(self, category_id: int) -> Optional[Category]:
         """Get category by ID"""
         category_data = mock_db.categories.get(category_id)
         if category_data:
             return Category(**category_data)
         return None
     
-    async def get_by_name(self, db, name: str) -> Optional[Category]:
+    async def get_by_name(self, name: str) -> Optional[Category]:
         """Get category by name"""
         for category_data in mock_db.categories.values():
             if category_data["name"] == name:
                 return Category(**category_data)
         return None
     
-    async def create_category(self, db, category_data: dict) -> Category:
+    async def create_category(self, category_data: dict) -> Category:
         """Create new category"""
         category_id = mock_db.get_next_category_id()
         
@@ -39,7 +39,7 @@ class MockCategoryDAO:
         
         return Category(**new_category)
     
-    async def update_category(self, db, category: Category, update_data: dict) -> Category:
+    async def update_category(self, category: Category, update_data: dict) -> Category:
         """Update category"""
         if category.id in mock_db.categories:
             # Update fields
@@ -51,7 +51,7 @@ class MockCategoryDAO:
             return Category(**mock_db.categories[category.id])
         return category
     
-    async def delete_category(self, db, category_id: int) -> bool:
+    async def delete_category(self, category_id: int) -> bool:
         """Delete category"""
         if category_id in mock_db.categories:
             # Check if any products use this category
@@ -64,7 +64,7 @@ class MockCategoryDAO:
             return True
         return False
     
-    async def get_categories(self, db, skip: int = 0, limit: int = 20) -> List[Category]:
+    async def get_categories(self, skip: int = 0, limit: int = 20) -> List[Category]:
         """Get list of categories"""
         categories = list(mock_db.categories.values())
         # Sort by name
@@ -75,17 +75,21 @@ class MockCategoryDAO:
         
         return [Category(**cat_data) for cat_data in paginated]
     
-    async def count_categories(self, db) -> int:
+    async def count_categories(self) -> int:
         """Count total categories"""
         return len(mock_db.categories)
     
-    async def get_category_product_count(self, db, category_id: int) -> int:
+    async def get_category_product_count(self, category_id: int) -> int:
         """Get count of products in category"""
         count = 0
         for product in mock_db.products.values():
             if product.get("category_id") == category_id:
                 count += 1
         return count
+    
+    async def get_all_categories(self) -> List[Category]:
+        """Get all categories (alias for compatibility)"""
+        return await self.get_categories()
 
 
 # Global mock category DAO instance
