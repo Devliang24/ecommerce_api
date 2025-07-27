@@ -1,6 +1,10 @@
 # E-commerce API
 
-一个完整的电商平台API，基于FastAPI构建，使用MySQL数据库和Redis缓存，支持用户认证、商品管理、购物车、订单处理等功能。
+一个完整的电商平台API，基于FastAPI构建，支持两种部署模式：
+- **生产模式**：使用MySQL数据库和Redis缓存
+- **轻量模式**：使用内存Mock数据，无需外部依赖
+
+支持用户认证、商品管理、购物车、订单处理等功能。
 
 ## 🚀 特性
 
@@ -8,8 +12,8 @@
 - **商品管理**: 商品分类、商品CRUD、搜索、库存管理
 - **购物车**: 添加/移除商品、数量调整、购物车持久化
 - **订单系统**: 订单创建、状态管理、订单历史
-- **评价系统**: 商品评价和评分
-- **缓存优化**: Redis缓存提升性能
+- **缓存优化**: Redis缓存提升性能（生产模式）
+- **轻量部署**: Mock模式无需MySQL和Redis即可运行
 - **API文档**: 自动生成的OpenAPI文档
 - **容器化部署**: Docker + Docker Compose
 
@@ -38,7 +42,27 @@ git clone <repository-url>
 cd demo_api
 ```
 
-### 2. 使用Docker部署
+### 2. 部署方式选择
+
+#### 方式一：轻量化部署（Mock模式） - 推荐用于演示和测试
+
+无需MySQL和Redis，使用内存数据存储：
+
+```bash
+# 切换到轻量化分支
+git checkout feature/lightweight-mock
+
+# 使用Mock配置
+cp .env.mock .env
+
+# 安装依赖
+pip install -r requirements.txt
+
+# 启动服务
+uvicorn app.main:app --host 0.0.0.0 --port 9099 --reload
+```
+
+#### 方式二：使用Docker部署（生产模式）
 
 ```bash
 # 生产环境部署（不初始化演示数据）
@@ -124,7 +148,25 @@ demo_api/
 
 ## 🔧 配置
 
-### 环境变量
+### Mock模式配置（轻量化部署）
+
+在 `.env.mock` 或 `.env` 文件中设置：
+
+```bash
+# 启用Mock模式
+USE_MOCK_DB=True
+
+# JWT配置
+SECRET_KEY=your-secret-key-here
+ALGORITHM=HS256
+ACCESS_TOKEN_EXPIRE_MINUTES=30
+
+# 其他配置
+ENVIRONMENT=development
+DEBUG=True
+```
+
+### 生产模式配置
 
 主要配置项在 `docker-compose.yml` 中设置：
 
@@ -140,12 +182,11 @@ environment:
 
 ### 数据库
 
-项目使用MySQL 5.7，包含以下表：
+项目使用MySQL 5.7（生产模式）或内存存储（Mock模式），包含以下数据表：
 
 - `users` - 用户信息
 - `categories` - 商品分类
 - `products` - 商品信息
-- `reviews` - 商品评价
 - `orders` - 订单信息
 - `order_items` - 订单项
 
@@ -163,9 +204,9 @@ environment:
 6. ✅ 商品搜索
 7. ✅ 购物车操作
 8. ✅ 订单创建和查询
-9. ✅ 商品评价
-10. ✅ 管理员功能
-11. ✅ API文档
+9. ✅ 管理员功能
+10. ✅ API文档
+11. ✅ Mock模式功能验证
 
 ### 运行特定测试
 
