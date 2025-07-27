@@ -48,6 +48,7 @@ cd demo_api
 
 无需MySQL和Redis，使用内存数据存储：
 
+**选项A: 本地运行**
 ```bash
 # 切换到轻量化分支
 git checkout feature/lightweight-mock
@@ -60,6 +61,21 @@ pip install -r requirements.txt
 
 # 启动服务
 uvicorn app.main:app --host 0.0.0.0 --port 9099 --reload
+```
+
+**选项B: Docker容器运行（推荐）**
+```bash
+# 切换到轻量化分支
+git checkout feature/lightweight-mock
+
+# 使用Docker Compose启动
+docker compose -f docker-compose.mock.yml up -d
+
+# 查看日志
+docker compose -f docker-compose.mock.yml logs -f
+
+# 停止服务
+docker compose -f docker-compose.mock.yml down
 ```
 
 #### 方式二：使用Docker部署（生产模式）

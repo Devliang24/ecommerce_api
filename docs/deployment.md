@@ -30,16 +30,40 @@ pip install -r requirements.txt
 ```
 
 4. **启动服务**
+
+**选项A: 直接运行**
 ```bash
 uvicorn app.main:app --host 0.0.0.0 --port 9099 --reload
+```
+
+**选项B: 使用Docker容器化部署**
+```bash
+# 构建容器
+docker compose -f docker-compose.mock.yml build
+
+# 启动容器
+docker compose -f docker-compose.mock.yml up -d
+
+# 查看日志
+docker compose -f docker-compose.mock.yml logs -f
+
+# 停止容器
+docker compose -f docker-compose.mock.yml down
 ```
 
 #### Mock模式特点
 - ✅ 无需外部依赖（MySQL/Redis）
 - ✅ 内置测试数据
 - ✅ 快速启动
+- ✅ 支持Docker容器化部署
 - ❌ 数据不持久化（重启后数据丢失）
 - ❌ 不支持多实例部署
+
+#### 容器化部署优势
+- 环境一致性
+- 无需本地安装Python和依赖
+- 一键启动和停止
+- 易于分发和部署
 
 ### 生产模式（Docker部署）
 
