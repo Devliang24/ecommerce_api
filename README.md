@@ -1,13 +1,13 @@
-# E-commerce API (Lightweight Edition)
+# E-commerce API (Lightweight Core Edition)
 
-一个轻量化的电商平台API，基于FastAPI构建，使用内存数据存储，无需外部依赖。
+一个精简的电商平台核心API，基于FastAPI构建，使用内存数据存储，无需外部依赖。包含17个核心接口，专注于核心电商功能。
 
-## 🚀 特性
+## 🚀 核心特性
 
-- **用户管理**: 注册、登录、JWT认证、角色权限控制
-- **商品管理**: 商品分类、商品CRUD、搜索、库存管理
-- **购物车**: 添加/移除商品、数量调整
-- **订单系统**: 订单创建、状态管理、订单历史
+- **用户管理**: 用户注册、用户认证、个人信息管理
+- **商品管理**: 商品分类、商品展示、搜索、创建
+- **购物车**: 添加/移除商品、购物车查看
+- **订单系统**: 订单创建、订单查询、订单历史
 - **轻量部署**: 无需MySQL和Redis，使用内存存储
 - **API文档**: 自动生成的OpenAPI文档
 - **容器化部署**: 支持Docker一键部署
@@ -59,6 +59,39 @@ cp .env.example .env
 # 启动服务
 uvicorn app.main:app --host 0.0.0.0 --port 9099 --reload
 ```
+
+## 📚 API接口
+
+本API包含17个核心接口，涵盖电商平台的基础功能：
+
+### 🔐 认证模块 (1个接口)
+- `POST /api/v1/auth/register` - 用户注册
+
+### 👤 用户模块 (2个接口)
+- `GET /api/v1/users/me` - 获取当前用户信息
+- `PUT /api/v1/users/me` - 更新当前用户信息
+
+### 📂 分类模块 (3个接口)
+- `POST /api/v1/categories/` - 创建分类 (管理员)
+- `GET /api/v1/categories/` - 获取分类列表
+- `GET /api/v1/categories/{id}` - 根据ID获取分类
+
+### 📦 商品模块 (4个接口)
+- `POST /api/v1/products/` - 创建商品 (管理员)
+- `GET /api/v1/products/` - 获取商品列表 (支持筛选)
+- `GET /api/v1/products/{id}` - 根据ID获取商品
+- `GET /api/v1/products/search/{term}` - 搜索商品
+
+### 🛒 购物车模块 (3个接口)
+- `GET /api/v1/cart/` - 获取购物车
+- `POST /api/v1/cart/items` - 添加商品到购物车
+- `DELETE /api/v1/cart/items/{product_id}` - 从购物车移除商品
+
+### 📋 订单模块 (4个接口)
+- `POST /api/v1/orders/checkout` - 结账创建订单
+- `GET /api/v1/orders/` - 获取用户订单列表
+- `GET /api/v1/orders/{id}` - 根据ID获取订单详情
+- `GET /api/v1/orders/all` - 获取所有订单 (管理员)
 
 ## 📚 API文档
 

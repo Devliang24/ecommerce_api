@@ -22,10 +22,6 @@ class UserUpdate(BaseModel):
     shipping_address: Optional[str] = None
 
 
-class UserUpdateRole(BaseModel):
-    role: str
-
-
 class UserInDB(UserBase):
     id: int
     role: str

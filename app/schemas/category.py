@@ -12,11 +12,6 @@ class CategoryCreate(CategoryBase):
     pass
 
 
-class CategoryUpdate(BaseModel):
-    name: Optional[str] = None
-    description: Optional[str] = None
-
-
 class CategoryInDB(CategoryBase):
     id: int
     created_at: datetime

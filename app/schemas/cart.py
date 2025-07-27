@@ -12,10 +12,6 @@ class CartItemCreate(CartItemBase):
     pass
 
 
-class CartItemUpdate(BaseModel):
-    quantity: int
-
-
 class CartItem(CartItemBase):
     product: Optional[Product] = None
     subtotal: float

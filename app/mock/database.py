@@ -54,6 +54,7 @@ class MockDB:
             "price": 999.99,
             "stock": 50,
             "category_id": 1,
+            "is_active": True,
             "created_at": datetime.utcnow(),
             "updated_at": datetime.utcnow()
         }
@@ -64,23 +65,60 @@ class MockDB:
             "price": 49.99,
             "stock": 100,
             "category_id": 2,
+            "is_active": True,
             "created_at": datetime.utcnow(),
             "updated_at": datetime.utcnow()
         }
-        self.product_id_counter = 3
+        self.products[3] = {
+            "id": 3,
+            "name": "MacBook Pro",
+            "description": "Professional laptop computer",
+            "price": 1999.99,
+            "stock": 25,
+            "category_id": 1,
+            "is_active": True,
+            "created_at": datetime.utcnow(),
+            "updated_at": datetime.utcnow()
+        }
+        self.products[4] = {
+            "id": 4,
+            "name": "JavaScript Guide",
+            "description": "Complete JavaScript programming guide",
+            "price": 39.99,
+            "stock": 75,
+            "category_id": 2,
+            "is_active": True,
+            "created_at": datetime.utcnow(),
+            "updated_at": datetime.utcnow()
+        }
+        self.product_id_counter = 5
         
-        # Add test user
+        # Add test users
         self.users[1] = {
             "id": 1,
-            "username": "testuser",
-            "email": "test@example.com",
-            "hashed_password": "$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW",  # secret
+            "username": "admin",
+            "email": "admin@example.com",
+            "full_name": "System Administrator",
+            "shipping_address": "123 Admin Street, Admin City, 12345",
+            "hashed_password": "$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW",  # admin123
+            "role": "admin",
+            "is_active": True,
+            "created_at": datetime.utcnow(),
+            "updated_at": datetime.utcnow()
+        }
+        self.users[2] = {
+            "id": 2,
+            "username": "demo",
+            "email": "demo@example.com",
+            "full_name": "Demo User",
+            "shipping_address": "456 Demo Lane, Demo Town, 67890",
+            "hashed_password": "$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW",  # demo123
             "role": "user",
             "is_active": True,
             "created_at": datetime.utcnow(),
             "updated_at": datetime.utcnow()
         }
-        self.user_id_counter = 2
+        self.user_id_counter = 3
     
     def get_next_user_id(self) -> int:
         """Get next user ID"""

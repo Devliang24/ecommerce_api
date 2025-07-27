@@ -1,8 +1,5 @@
 from pydantic import BaseModel
-from typing import List, Optional
 from datetime import datetime
-from app.schemas.user import User
-from app.schemas.product import Product
 
 
 class OrderItemBase(BaseModel):
@@ -37,10 +34,6 @@ class OrderCreate(OrderBase):
     pass
 
 
-class OrderUpdate(BaseModel):
-    status: Optional[str] = None
-
-
 class OrderInDB(OrderBase):
     id: int
     owner_id: int
@@ -56,14 +49,6 @@ class OrderInDB(OrderBase):
 class Order(OrderInDB):
     # 简化版本，移除复杂关系避免序列化问题
     pass
-
-
-class OrderList(BaseModel):
-    items: List[Order]
-    total: int
-    page: int
-    per_page: int
-    pages: int
 
 
 class CheckoutRequest(BaseModel):
