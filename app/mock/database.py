@@ -100,7 +100,7 @@ class MockDB:
             "email": "admin@example.com",
             "full_name": "System Administrator",
             "shipping_address": "123 Admin Street, Admin City, 12345",
-            "hashed_password": "$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW",  # admin123
+            "hashed_password": "$2b$12$/wstJatRFOv/TzlGZYtk5ewIW.OnwuNNi0aEIAq7dYLdv2Fzncfvu",  # admin123
             "role": "admin",
             "is_active": True,
             "created_at": datetime.utcnow(),
@@ -112,7 +112,7 @@ class MockDB:
             "email": "demo@example.com",
             "full_name": "Demo User",
             "shipping_address": "456 Demo Lane, Demo Town, 67890",
-            "hashed_password": "$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW",  # demo123
+            "hashed_password": "$2b$12$jpeakU35LOyrEBAlVo9cFut68vOvETGy6N/YvakNUgeAFVXzovaoW",  # demo123
             "role": "user",
             "is_active": True,
             "created_at": datetime.utcnow(),
