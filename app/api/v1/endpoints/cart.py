@@ -1,8 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.db.session import get_db
-from app.dao.cart import cart_dao
-from app.dao.product import product_dao
+from app.core.deps_loader import get_db, cart_dao, product_dao
 from app.api.deps import get_current_user
 from app.schemas.cart import Cart, CartItemCreate, CartItemUpdate
 from app.models.user import User

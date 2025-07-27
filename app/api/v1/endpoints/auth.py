@@ -1,8 +1,7 @@
 from typing import Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.db.session import get_db
-from app.dao.user import user_dao
+from app.core.deps_loader import get_db, user_dao
 from app.schemas.user import UserCreate, User
 from app.core.utils import make_response, user_to_dict
 

@@ -1,8 +1,7 @@
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.db.session import get_db
-from app.dao.category import category_dao
+from app.core.deps_loader import get_db, category_dao
 from app.api.deps import get_current_admin_user
 from app.schemas.category import Category, CategoryCreate, CategoryUpdate
 from app.models.user import User

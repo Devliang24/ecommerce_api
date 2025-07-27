@@ -1,8 +1,7 @@
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.db.session import get_db
-from app.dao.order import order_dao
+from app.core.deps_loader import get_db, order_dao
 from app.api.deps import get_current_user, get_current_admin_user
 from app.schemas.order import Order, CheckoutRequest, OrderUpdate
 from app.models.user import User

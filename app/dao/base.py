@@ -3,7 +3,13 @@ from typing import Optional, List, Any, Dict, TypeVar, Generic
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from sqlalchemy.orm import selectinload
-from app.core.redis_client import redis_client
+from app.core.config import settings
+
+# Conditional import of redis client
+if settings.USE_MOCK_DB:
+    from app.mock.redis_client import mock_redis_client as redis_client
+else:
+    from app.core.redis_client import redis_client
 from app.core.config import settings
 import hashlib
 import json

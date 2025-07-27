@@ -2,11 +2,19 @@ from typing import Optional, Generator
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.db.session import get_db
+from app.core.config import settings
 from app.core.security import verify_password
-from app.dao.user import user_dao
 from app.models.user import User
-from app.core.redis_client import redis_client
+
+# Conditional imports based on mock mode
+if settings.USE_MOCK_DB:
+    from app.mock.session import get_db
+    from app.mock.redis_client import mock_redis_client as redis_client
+    from app.mock.dao.user import mock_user_dao as user_dao
+else:
+    from app.db.session import get_db
+    from app.core.redis_client import redis_client
+    from app.dao.user import user_dao
 
 basic_auth = HTTPBasic()
 

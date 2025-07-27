@@ -1,8 +1,7 @@
 from typing import List, Any, Dict
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.db.session import get_db
-from app.dao.user import user_dao
+from app.core.deps_loader import get_db, user_dao
 from app.api.deps import get_current_user, get_current_admin_user
 from app.schemas.user import User, UserUpdate, UserUpdateRole
 from app.models.user import User as UserModel

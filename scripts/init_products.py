@@ -4,7 +4,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import async_session_factory, engine
 from app.models.category import Category
 from app.models.product import Product
-from app.models.review import Review
 from app.models.order import Order, OrderItem
 from app.models.user import User
 from sqlalchemy import select
