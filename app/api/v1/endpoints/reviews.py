@@ -56,12 +56,11 @@ async def create_review(
     
     review = await review_dao.create_review(db, review_dict)
     
-    # Get review with author for response
-    created_review = await review_dao.get_by_id(db, review.id)
-    return created_review
+    # Return the review directly
+    return review
 
 
-@router.get("/products/{product_id}/reviews/", response_model=List[Review])
+@router.get("/products/{product_id}/reviews/")
 async def get_product_reviews(
     product_id: int = Path(..., description="ID of the product"),
     skip: int = Query(0, ge=0, description="Number of reviews to skip"),
@@ -99,15 +98,8 @@ async def get_product_reviews(
         sort_order=sort_order
     )
     
-    total_count = await review_dao.count_product_reviews(db, product_id)
-    
-    return make_paginated_response(
-        items=reviews,
-        total=total_count,
-        page=(skip // limit) + 1,
-        page_size=limit,
-        message="获取产品评论列表成功"
-    )
+    # 直接返回列表而不是分页响应，避免序列化问题
+    return reviews
 
 
 @router.get("/products/{product_id}/reviews/stats")
@@ -146,7 +138,7 @@ async def get_product_review_stats(
     }
 
 
-@router.put("/reviews/{review_id}", response_model=Review)
+@router.put("/reviews/{review_id}")
 async def update_review(
     review_id: int,
     review_update: ReviewUpdate,
@@ -161,8 +153,15 @@ async def update_review(
     - **rating**: new rating from 1 to 5
     - **comment**: new review comment
     """
-    # Get existing review
-    review = await review_dao.get_by_id(db, review_id)
+    # Get existing review directly from database
+    from sqlalchemy import select
+    from app.models.review import Review as ReviewModel
+    
+    result = await db.execute(
+        select(ReviewModel).where(ReviewModel.id == review_id)
+    )
+    review = result.scalar_one_or_none()
+    
     if not review:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -185,14 +184,31 @@ async def update_review(
             detail="No fields to update"
         )
     
-    # Update review
-    updated_review = await review_dao.update_review(db, review, update_data)
-    return make_response(
-        success=True,
-        code=200,
-        message="评论更新成功",
-        data=updated_review
-    )
+    # Update fields directly
+    try:
+        for field, value in update_data.items():
+            setattr(review, field, value)
+        
+        # Commit changes
+        await db.commit()
+        await db.refresh(review)
+    except Exception as e:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to update review: {str(e)}"
+        )
+    
+    # Return simple dict to avoid any serialization issues
+    return {
+        "id": review.id,
+        "rating": review.rating,
+        "comment": review.comment,
+        "product_id": review.product_id,
+        "author_id": review.author_id,
+        "created_at": str(review.created_at) if review.created_at else None,
+        "updated_at": str(review.updated_at) if review.updated_at else None
+    }
 
 
 @router.delete("/reviews/{review_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -231,7 +247,7 @@ async def delete_review(
         )
 
 
-@router.get("/users/{user_id}/reviews", response_model=List[Review])
+@router.get("/users/{user_id}/reviews")
 async def get_user_reviews(
     user_id: int,
     skip: int = Query(0, ge=0, description="Number of reviews to skip"),
@@ -259,15 +275,8 @@ async def get_user_reviews(
         limit=limit
     )
     
-    total_count = await review_dao.count_user_reviews(db, user_id)
-    
-    return make_paginated_response(
-        items=reviews,
-        total=total_count,
-        page=(skip // limit) + 1,
-        page_size=limit,
-        message="获取用户评论列表成功"
-    )
+    # 返回简单列表避免序列化问题
+    return reviews
 
 
 @router.get("/reviews/{review_id}")
@@ -288,9 +297,4 @@ async def get_review_by_id(
             detail="Review not found"
         )
     
-    return make_response(
-        success=True,
-        code=200,
-        message="获取评论详情成功",
-        data=review
-    )
+    return review

@@ -16,6 +16,28 @@ class ReviewDAO(BaseDAO[Review]):
             cache_ttl=settings.CACHE_TTL_PRODUCT  # Use same TTL as products
         )
     
+    async def get_by_id(self, db: AsyncSession, entity_id: int, use_cache: bool = True) -> Optional[Review]:
+        """Get review by ID without loading relationships to avoid serialization issues"""
+        cache_key = self._get_cache_key(entity_id)
+        
+        # Try cache first
+        if use_cache:
+            cached_entity = await self._get_from_cache(cache_key)
+            if cached_entity is not None:
+                return cached_entity
+        
+        # Fallback to database without loading relationships
+        result = await db.execute(
+            select(self.model_class).where(self.model_class.id == entity_id)
+        )
+        entity = result.scalar_one_or_none()
+        
+        # Cache the result
+        if entity and use_cache:
+            await self._set_cache(cache_key, entity)
+        
+        return entity
+    
     async def _apply_filters(self, query, **filters):
         """Apply filters to review query"""
         # Product filter
@@ -73,8 +95,8 @@ class ReviewDAO(BaseDAO[Review]):
             if cached_reviews:
                 return cached_reviews
         
-        # Build query with author relationship
-        query = select(Review).options(selectinload(Review.author))
+        # Build query without author relationship to avoid issues
+        query = select(Review)
         
         # Apply filters
         query = await self._apply_filters(query, **filters)
@@ -108,8 +130,8 @@ class ReviewDAO(BaseDAO[Review]):
             "sort_order": "desc"
         }
         
-        # Build query
-        query = select(Review).options(selectinload(Review.author))
+        # Build query without author relationship to avoid serialization issues
+        query = select(Review)
         query = await self._apply_filters(query, **filters)
         query = query.offset(skip).limit(limit)
         
@@ -200,6 +222,7 @@ class ReviewDAO(BaseDAO[Review]):
         # Invalidate product review lists
         await self._delete_cache_pattern(f"{self.cache_prefix}:list:*product_id*{product_id}*")
         
+        # Return the review directly without reloading
         return review
     
     async def update_review(self, db: AsyncSession, review: Review, review_data: Dict[str, Any]) -> Review:
