@@ -110,11 +110,11 @@ ecommerce_api/
 ## 🧪 测试
 
 ```bash
-# 运行所有测试
-python -m pytest tests/ -v
+# 运行综合测试
+python -m pytest tests/test_api.py -v
 
-# 运行特定测试
-python -m pytest tests/test_products.py -v
+# 或直接运行测试文件
+python tests/test_api.py
 ```
 
 ## 💡 特点
