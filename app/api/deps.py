@@ -1,9 +1,9 @@
 from typing import Optional, Generator
 from fastapi import Depends, HTTPException, status
-from fastapi.security import HTTPBasic, HTTPBasicCredentials
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
 from app.core.config import settings
-from app.core.security import verify_password
+from app.core.security import verify_token
 from app.models.user import User
 
 # Lightweight mode imports
@@ -11,50 +11,61 @@ from app.mock.session import get_db
 from app.mock.redis_client import mock_redis_client as redis_client
 from app.mock.dao.user import mock_user_dao as user_dao
 
-basic_auth = HTTPBasic()
+bearer_auth = HTTPBearer()
 
 
 async def get_current_user(
-    credentials: HTTPBasicCredentials = Depends(basic_auth),
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_auth),
 
 ) -> User:
-    """Get current authenticated user using HTTP Basic Auth"""
+    """Get current authenticated user using JWT Bearer Token"""
     import logging
     logger = logging.getLogger(__name__)
-    
+
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
-        headers={"WWW-Authenticate": "Basic"},
+        headers={"WWW-Authenticate": "Bearer"},
     )
-    
+
     try:
-        logger.info(f"Basic Auth attempt: username={credentials.username}")
-        
-        # Get user by username
-        user = await user_dao.get_by_username( credentials.username)
+        # Get token from credentials
+        token = credentials.credentials
+        logger.info(f"Bearer Token authentication attempt")
+
+        # Verify JWT token
+        payload = verify_token(token)
+        if payload is None:
+            logger.warning("Token verification failed")
+            raise credentials_exception
+
+        # Extract user info from token
+        user_id: int = int(payload.get("sub"))
+        username: str = payload.get("username")
+
+        if user_id is None or username is None:
+            logger.warning("Invalid token payload")
+            raise credentials_exception
+
+        logger.info(f"Token valid for user: {username}")
+
+        # Get user from database
+        user = await user_dao.get_by_id(user_id)
         if user is None:
-            logger.warning(f"User not found: {credentials.username}")
+            logger.warning(f"User not found: {username}")
             raise credentials_exception
-        
-        logger.info(f"User found: {user.username}, role: {user.role}")
-        
-        # Verify password
-        if not verify_password(credentials.password, user.hashed_password):
-            logger.warning(f"Password verification failed for user: {credentials.username}")
-            raise credentials_exception
-        
+
         # Check if user is active
         if not user.is_active:
-            logger.warning(f"User is inactive: {credentials.username}")
+            logger.warning(f"User is inactive: {username}")
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Inactive user"
             )
-        
-        logger.info(f"Authentication successful for user: {credentials.username}")
+
+        logger.info(f"Authentication successful for user: {username}")
         return user
-    
+
     except HTTPException:
         raise
     except Exception as e:
@@ -82,31 +93,40 @@ async def get_current_admin_user(
 
 
 async def get_optional_current_user(
-    credentials: Optional[HTTPBasicCredentials] = Depends(
-        HTTPBasic(auto_error=False)
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(
+        HTTPBearer(auto_error=False)
     ),
 
 ) -> Optional[User]:
     """Get current user if authenticated, None otherwise"""
     if not credentials:
         return None
-    
+
     try:
-        # Get user by username
-        user = await user_dao.get_by_username( credentials.username)
+        # Get token from credentials
+        token = credentials.credentials
+
+        # Verify JWT token
+        payload = verify_token(token)
+        if payload is None:
+            return None
+
+        # Extract user info from token
+        user_id: int = int(payload.get("sub"))
+        if user_id is None:
+            return None
+
+        # Get user from database
+        user = await user_dao.get_by_id(user_id)
         if user is None:
             return None
-        
-        # Verify password
-        if not verify_password(credentials.password, user.hashed_password):
-            return None
-        
+
         # Check if user is active
         if not user.is_active:
             return None
-        
+
         return user
-    
+
     except Exception:
         return None
 

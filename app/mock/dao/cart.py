@@ -32,9 +32,10 @@ class MockCartDAO:
                 total += item_total
         
         return {
-            "user_id": user_id,
+            "owner_id": user_id,
             "items": items,
-            "total": total,
+            "total_price": total,
+            "total_items": len(items),
             "updated_at": cart.get("updated_at", datetime.utcnow())
         }
     
@@ -62,7 +63,7 @@ class MockCartDAO:
         mock_db.carts[user_id][str(product_id)] = new_qty
         mock_db.carts[user_id]["updated_at"] = datetime.utcnow()
         
-        return await self.get_cart(db, user_id)
+        return await self.get_cart(user_id)
     
     async def update_item(self, user_id: int, product_id: int, quantity: int) -> Dict[str, Any]:
         """Update item quantity in cart"""
@@ -76,7 +77,7 @@ class MockCartDAO:
         
         if quantity <= 0:
             # Remove item if quantity is 0 or negative
-            return await self.remove_item(db, user_id, product_id)
+            return await self.remove_item(user_id, product_id)
         
         if product["stock"] < quantity:
             raise ValueError("Insufficient stock")
@@ -84,7 +85,7 @@ class MockCartDAO:
         mock_db.carts[user_id][str(product_id)] = quantity
         mock_db.carts[user_id]["updated_at"] = datetime.utcnow()
         
-        return await self.get_cart(db, user_id)
+        return await self.get_cart(user_id)
     
     async def remove_item(self, user_id: int, product_id: int) -> Dict[str, Any]:
         """Remove item from cart"""
@@ -92,7 +93,7 @@ class MockCartDAO:
             del mock_db.carts[user_id][str(product_id)]
             mock_db.carts[user_id]["updated_at"] = datetime.utcnow()
         
-        return await self.get_cart(db, user_id)
+        return await self.get_cart(user_id)
     
     async def clear_cart(self, user_id: int) -> bool:
         """Clear user's cart"""
@@ -119,6 +120,19 @@ class MockCartDAO:
                 })
         
         return items
+    
+    async def get_item_quantity(self, user_id: int, product_id: int) -> int:
+        """Get item quantity in cart"""
+        cart = mock_db.carts.get(user_id, {})
+        return cart.get(str(product_id), 0)
+    
+    async def update_item_quantity(self, user_id: int, product_id: int, quantity: int) -> bool:
+        """Update item quantity in cart"""
+        try:
+            await self.update_item(user_id, product_id, quantity)
+            return True
+        except Exception:
+            return False
 
 
 # Global mock cart DAO instance

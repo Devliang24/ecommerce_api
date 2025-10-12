@@ -7,19 +7,46 @@ from app.core.utils import make_response
 
 router = APIRouter()
 
+# Response examples for documentation
+admin_required_responses = {
+    403: {
+        "description": "Forbidden - Admin role required",
+        "content": {
+            "application/json": {
+                "example": {
+                    "success": False,
+                    "code": 403,
+                    "message": "Not enough permissions",
+                    "timestamp": "2025-09-02T10:00:00.000000",
+                    "request_id": "abc12345"
+                }
+            }
+        }
+    }
+}
 
-@router.post("/", status_code=status.HTTP_201_CREATED)
+
+@router.post("/", status_code=status.HTTP_201_CREATED, summary="[Admin Only] Create Category", responses=admin_required_responses)
 async def create_category(
     category_data: CategoryCreate,
     current_admin: User = Depends(get_current_admin_user),
 ):
     """
-    Create a new category.
+    Create a new category - **REQUIRES ADMIN ROLE**
     
-    Accessible by: Admin only
+    ⚠️ **Authorization Required**: Admin role only
     
+    Regular users will receive 403 Forbidden error.
+    
+    **Request Body:**
     - **name**: unique category name
     - **description**: optional category description
+    
+    **Responses:**
+    - **201**: Category created successfully
+    - **403**: Forbidden - Admin role required
+    - **400**: Bad request - Category name already exists
+    - **401**: Unauthorized - Invalid credentials
     """
     # Check if category name already exists
     existing_category = await category_dao.get_by_name( category_data.name)

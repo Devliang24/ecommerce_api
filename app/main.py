@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException, Request, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.security import HTTPBasic, HTTPBasicCredentials
+from fastapi.security import HTTPBearer
 from fastapi.exceptions import RequestValidationError
 from contextlib import asynccontextmanager
 import logging
@@ -222,43 +222,37 @@ async def test_error():
 # Include API router
 app.include_router(api_router, prefix=settings.API_V1_STR)
 
-# Override OpenAPI to properly show HTTP Basic Auth
+# Override OpenAPI to properly show JWT Bearer Auth
 def custom_openapi():
+    # In development, clear cache to reflect code changes
+    if settings.DEBUG:
+        app.openapi_schema = None
+
     if app.openapi_schema:
         return app.openapi_schema
-    
+
     from fastapi.openapi.utils import get_openapi
-    
+
     openapi_schema = get_openapi(
         title=app.title,
         version=app.version,
         description=app.description,
         routes=app.routes,
     )
-    
-    # Replace security schemes with only HTTP Basic Auth
+
+    # Set JWT Bearer Token as the security scheme
     if "components" not in openapi_schema:
         openapi_schema["components"] = {}
-    
+
     openapi_schema["components"]["securitySchemes"] = {
-        "HTTPBasic": {
+        "HTTPBearer": {
             "type": "http",
-            "scheme": "basic",
-            "description": "HTTP Basic Authentication (username:password)"
+            "scheme": "bearer",
+            "bearerFormat": "JWT",
+            "description": "JWT Bearer Token Authentication. Login to get access_token, then use: Bearer {token}"
         }
     }
-    
-    # Clean up any OAuth2 or Bearer token references
-    import json
-    openapi_str = json.dumps(openapi_schema)
-    
-    # Replace all security references
-    openapi_str = openapi_str.replace('"HTTPBearer"', '"HTTPBasic"')
-    openapi_str = openapi_str.replace('"OAuth2PasswordBearer"', '"HTTPBasic"')
-    openapi_str = openapi_str.replace('"bearer"', '"basic"')
-    
-    openapi_schema = json.loads(openapi_str)
-    
+
     app.openapi_schema = openapi_schema
     return app.openapi_schema
 

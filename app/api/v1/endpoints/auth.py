@@ -64,14 +64,13 @@ async def login(
 ) -> Dict[str, Any]:
     """
     用户登录接口
-    
-    使用用户名和密码进行登录，返回用户信息。
-    注意：本系统使用HTTP Basic Auth，实际认证通过请求头进行。
-    
+
+    使用用户名和密码进行登录，返回JWT访问令牌。
+
     - **username**: 用户名
     - **password**: 密码
-    
-    Returns user information if login successful.
+
+    Returns JWT access token if login successful.
     """
     # Get user by username
     user = await user_dao.get_by_username(login_data.username)
@@ -80,7 +79,7 @@ async def login(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="用户名或密码错误"
         )
-    
+
     # Verify password
     from app.core.security import verify_password
     if not verify_password(login_data.password, user.hashed_password):
@@ -88,64 +87,54 @@ async def login(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="用户名或密码错误"
         )
-    
+
     # Check if user is active
     if not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="账户已被禁用"
         )
-    
+
+    # Create JWT token
+    from app.core.security import create_user_token
+    from app.core.config import settings
+    access_token = create_user_token(user.id, user.username, user.role)
+
     return make_response(
         success=True,
         code=200,
         message="登录成功",
         data={
-            "user": user_to_dict(user),
-            "auth_method": "basic_auth",
-            "instruction": "后续请求请使用HTTP Basic Auth，在Authorization头中包含Base64编码的用户名:密码"
+            "access_token": access_token,
+            "token_type": "bearer",
+            "expires_in": settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+            "user": user_to_dict(user)
         }
     )
 
 
-@router.get("/me")
-async def get_current_user_info(
-    current_user: User = Depends(get_current_user)
-) -> Dict[str, Any]:
-    """
-    获取当前登录用户信息
-    
-    需要HTTP Basic Auth认证。
-    在Authorization头中包含: Basic base64(username:password)
-    
-    Returns current authenticated user information.
-    """
-    return make_response(
-        success=True,
-        code=200,
-        message="获取用户信息成功",
-        data=user_to_dict(current_user)
-    )
 
 
-@router.post("/logout")
+@router.delete("/session")
 async def logout() -> Dict[str, Any]:
     """
     用户登出接口
-    
-    HTTP Basic Auth无需服务端状态，客户端直接清除认证信息即可。
+
+    JWT Token无需服务端状态，客户端直接清除保存的token即可。
+    如果需要实现token黑名单，可以将token加入Redis黑名单。
     """
     return make_response(
         success=True,
         code=200,
         message="登出成功",
         data={
-            "instruction": "客户端请清除保存的认证信息"
+            "instruction": "客户端请清除保存的JWT Token"
         }
     )
 
 
-# HTTP Basic Auth说明
-# 本系统使用HTTP Basic Auth进行认证，每个需要认证的请求都需要在请求头中包含认证信息
-# Authorization: Basic base64(username:password)
+# JWT Token认证说明
+# 本系统使用JWT Token进行认证
+# 1. 调用 /login 接口获取 access_token
+# 2. 后续请求在请求头中包含: Authorization: Bearer {access_token}
 # 预置账户: admin/admin123, demo/demo123

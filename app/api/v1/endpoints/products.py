@@ -9,23 +9,50 @@ from app.core.utils import make_response, make_paginated_response
 
 router = APIRouter()
 
+# Response examples for documentation
+admin_required_responses = {
+    403: {
+        "description": "Forbidden - Admin role required",
+        "content": {
+            "application/json": {
+                "example": {
+                    "success": False,
+                    "code": 403,
+                    "message": "Not enough permissions",
+                    "timestamp": "2025-09-02T10:00:00.000000",
+                    "request_id": "abc12345"
+                }
+            }
+        }
+    }
+}
 
-@router.post("/", status_code=status.HTTP_201_CREATED)
+
+@router.post("/", status_code=status.HTTP_201_CREATED, summary="[Admin Only] Create Product", responses=admin_required_responses)
 async def create_product(
     product_data: ProductCreate,
     current_admin: User = Depends(get_current_admin_user),
 
 ):
     """
-    Create a new product.
+    Create a new product - **REQUIRES ADMIN ROLE**
     
-    Accessible by: Admin only
+    ⚠️ **Authorization Required**: Admin role only
     
+    Regular users will receive 403 Forbidden error.
+    
+    **Request Body:**
     - **name**: product name
     - **description**: product description
     - **price**: product price (must be positive)
     - **stock**: initial stock quantity
     - **category_id**: ID of the category this product belongs to
+    
+    **Responses:**
+    - **201**: Product created successfully
+    - **403**: Forbidden - Admin role required
+    - **400**: Bad request - Invalid data
+    - **401**: Unauthorized - Invalid credentials
     """
     # Validate price
     if product_data.price <= 0:
@@ -54,7 +81,7 @@ async def create_product(
     product = await product_dao.create_product( product_dict)
     
     # Get product with category for response
-    product_with_category = await product_dao.get_with_category( product.id)
+    product_with_category = await product_dao.get_by_id(product.id)
     return make_response(
         success=True,
         code=201,
@@ -100,26 +127,24 @@ async def get_products(
         )
     
     # Get products with filters
-    products = await product_dao.get_products_with_filters(
-        db=db,
+    products = await product_dao.get_products(
         skip=skip,
         limit=limit,
         category_id=category_id,
         min_price=min_price,
         max_price=max_price,
-        in_stock=in_stock,
+        in_stock_only=in_stock,
         search=search,
         sort_by=sort_by,
         sort_order=sort_order
     )
     
     # Get total count for pagination
-    total_count = await product_dao.count_products_with_filters(
-        db=db,
+    total_count = await product_dao.count_products(
         category_id=category_id,
         min_price=min_price,
         max_price=max_price,
-        in_stock=in_stock,
+        in_stock_only=in_stock,
         search=search
     )
     
@@ -144,7 +169,7 @@ async def get_product_by_id(
     
     This endpoint is heavily cached for performance.
     """
-    product = await product_dao.get_with_category( product_id)
+    product = await product_dao.get_by_id(product_id)
     
     if not product:
         raise HTTPException(
@@ -166,31 +191,3 @@ async def get_product_by_id(
     )
 
 
-@router.get("/search/{search_term}")
-async def search_products(
-    search_term: str,
-    skip: int = Query(0, ge=0, description="Number of products to skip"),
-    limit: int = Query(20, ge=1, le=100, description="Number of products to return"),
-
-):
-    """
-    Search products by name or description.
-    
-    Accessible by: Public (no authentication required)
-    """
-    if len(search_term.strip()) < 2:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Search term must be at least 2 characters long"
-        )
-    
-    products = await product_dao.search_products( search_term.strip(), skip, limit)
-    total_count = await product_dao.count_search_results( search_term.strip())
-    
-    return make_paginated_response(
-        items=products,
-        total=total_count,
-        page=(skip // limit) + 1,
-        page_size=limit,
-        message="搜索产品成功"
-    )

@@ -92,6 +92,13 @@ class MockProductDAO:
         if filters.get("in_stock_only"):
             products = [p for p in products if p["stock"] > 0]
         
+        # Add search filter
+        if filters.get("search"):
+            search_term = filters["search"].lower()
+            products = [p for p in products if 
+                       search_term in p["name"].lower() or 
+                       search_term in p.get("description", "").lower()]
+        
         # Sort
         sort_by = filters.get("sort_by", "created_at")
         reverse = filters.get("sort_order", "desc") == "desc"
@@ -130,6 +137,13 @@ class MockProductDAO:
         
         if filters.get("in_stock_only"):
             products = [p for p in products if p["stock"] > 0]
+        
+        # Add search filter
+        if filters.get("search"):
+            search_term = filters["search"].lower()
+            products = [p for p in products if 
+                       search_term in p["name"].lower() or 
+                       search_term in p.get("description", "").lower()]
         
         return len(products)
     
