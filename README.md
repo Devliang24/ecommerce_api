@@ -50,8 +50,11 @@ git clone https://gitee.com/Disss44/ecommerce_api.git
 cd ecommerce_api
 git checkout feature/lightweight-mock
 
-# 安装依赖
-pip install -r requirements.txt
+# 安装依赖（推荐使用清华源，速度更快）
+pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
+
+# 或使用默认源
+# pip install -r requirements.txt
 
 # 复制配置文件
 cp .env.example .env
