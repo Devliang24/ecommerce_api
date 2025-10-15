@@ -34,6 +34,16 @@ class MockOrderDAO:
             return order
         return None
     
+    async def get_with_details(self, order_id: int) -> Optional[Order]:
+        """Get order by ID with full details.
+        
+        For the mock DAO, `get_by_id` already returns the order with
+        attached items, product info for each item, and user info. This
+        method is provided to satisfy callers expecting a more explicit
+        name.
+        """
+        return await self.get_by_id(order_id)
+    
     async def create_order(self, user_id: int, order_data: dict) -> Order:
         """Create new order"""
         order_id = mock_db.get_next_order_id()
@@ -93,7 +103,7 @@ class MockOrderDAO:
             mock_db.orders[order.id]["updated_at"] = datetime.utcnow()
             
             # Return updated order
-            return await self.get_by_id(db, order.id)
+            return await self.get_by_id(order.id)
         return order
     
     async def get_user_orders(self, user_id: int, skip: int = 0, limit: int = 20, **filters) -> List[Order]:
@@ -107,8 +117,20 @@ class MockOrderDAO:
                     continue
                 user_orders.append(order_data)
 
-        # Sort by created_at desc
-        user_orders.sort(key=lambda x: x["created_at"], reverse=True)
+        # Sorting
+        sort_by = (filters.get("sort_by") or "created_at").lower()
+        sort_order = (filters.get("sort_order") or "desc").lower()
+        reverse = sort_order == "desc"
+
+        def sort_key(x):
+            if sort_by == "total_price":
+                return x.get("total_price", 0)
+            if sort_by == "status":
+                return x.get("status", "")
+            # default created_at
+            return x.get("created_at")
+
+        user_orders.sort(key=sort_key, reverse=reverse)
 
         # Apply pagination
         paginated = user_orders[skip:skip + limit]
@@ -152,8 +174,20 @@ class MockOrderDAO:
         if filters.get("status"):
             all_orders = [o for o in all_orders if o["status"] == filters["status"]]
 
-        # Sort by created_at desc
-        all_orders.sort(key=lambda x: x["created_at"], reverse=True)
+        # Sorting
+        sort_by = (filters.get("sort_by") or "created_at").lower()
+        sort_order = (filters.get("sort_order") or "desc").lower()
+        reverse = sort_order == "desc"
+
+        def sort_key(x):
+            if sort_by == "total_price":
+                return x.get("total_price", 0)
+            if sort_by == "status":
+                return x.get("status", "")
+            # default created_at
+            return x.get("created_at")
+
+        all_orders.sort(key=sort_key, reverse=reverse)
 
         # Apply pagination
         paginated = all_orders[skip:skip + limit]

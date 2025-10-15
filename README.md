@@ -80,18 +80,19 @@ uvicorn app.main:app --host 0.0.0.0 --port 9099 --reload
 - `POST /api/v1/products/` - 创建商品 (管理员)
 - `GET /api/v1/products/` - 获取商品列表 (支持筛选)
 - `GET /api/v1/products/{id}` - 根据ID获取商品
-- `GET /api/v1/products/search/{term}` - 搜索商品
+- `GET /api/v1/products/search?q=term` - 搜索商品
 
-### 🛒 购物车模块 (3个接口)
+### 🛒 购物车模块 (3个接口 + 兼容路由)
 - `GET /api/v1/cart/` - 获取购物车
 - `POST /api/v1/cart/items` - 添加商品到购物车
 - `DELETE /api/v1/cart/items/{product_id}` - 从购物车移除商品
+- 兼容路由：`POST /api/v1/cart/add`，`DELETE /api/v1/cart/remove/{product_id}`
 
 ### 📋 订单模块 (4个接口)
 - `POST /api/v1/orders/checkout` - 结账创建订单
 - `GET /api/v1/orders/` - 获取用户订单列表
 - `GET /api/v1/orders/{id}` - 根据ID获取订单详情
-- `GET /api/v1/orders/all` - 获取所有订单 (管理员)
+- `GET /api/v1/orders/admin/all` - 获取所有订单 (管理员)
 
 ## 📚 API文档
 

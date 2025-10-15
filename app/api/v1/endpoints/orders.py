@@ -64,6 +64,25 @@ async def create_order(
     )
 
 
+@router.post("/checkout", status_code=status.HTTP_201_CREATED)
+async def checkout_order(
+    checkout_data: CheckoutRequest,
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Checkout from cart and return full order details (兼容测试/旧版路由)。
+    """
+    if not checkout_data.shipping_address or not checkout_data.shipping_address.strip():
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Shipping address is required")
+
+    result = await order_dao.checkout_from_cart(user_id=current_user.id, shipping_address=checkout_data.shipping_address.strip())
+    if not result["success"]:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=result["error"]) 
+
+    order = await order_dao.get_with_details(result["order_id"]) 
+    return make_response(success=True, code=201, message="订单创建成功", data=order)
+
+
 @router.get("/")
 async def get_orders(
     skip: int = Query(0, ge=0, description="Number of orders to skip"),
@@ -113,7 +132,7 @@ async def get_orders(
             sort_by=sort_by,
             sort_order=sort_order
         )
-        total_count = await order_dao.count_all_orders(status_filter)
+        total_count = await order_dao.count_all_orders(status=status_filter)
         message = "获取全部订单列表成功"
     else:
         orders = await order_dao.get_user_orders(
@@ -133,6 +152,35 @@ async def get_orders(
         page=(skip // limit) + 1,
         page_size=limit,
         message=message
+    )
+
+
+@router.get("/admin/all")
+async def admin_get_all_orders(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    status_filter: Optional[str] = Query(None, alias="status"),
+    sort_by: str = Query("created_at"),
+    sort_order: str = Query("desc", regex="^(asc|desc)$"),
+    current_admin: User = Depends(get_current_admin_user),
+):
+    """
+    Admin-only: get all orders (兼容测试/旧版路由)。
+    """
+    orders = await order_dao.get_all_orders(
+        skip=skip,
+        limit=limit,
+        status=status_filter,
+        sort_by=sort_by,
+        sort_order=sort_order,
+    )
+    total_count = await order_dao.count_all_orders(status=status_filter)
+    return make_paginated_response(
+        items=orders,
+        total=total_count,
+        page=(skip // limit) + 1,
+        page_size=limit,
+        message="获取全部订单列表成功"
     )
 
 

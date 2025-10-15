@@ -1,4 +1,5 @@
 from datetime import datetime
+from dataclasses import is_dataclass, asdict
 import uuid
 from typing import Any, Dict, Optional
 
@@ -26,12 +27,37 @@ def convert_datetime_to_str(obj: Any) -> Any:
     """
     递归转换datetime对象为ISO格式字符串
     """
+    # 处理 dataclass 对象
+    if is_dataclass(obj):
+        base = asdict(obj)
+        # 合并 dataclass 动态属性（如 order.items, product.category 等）
+        try:
+            extras = {k: v for k, v in getattr(obj, "__dict__", {}).items() if k not in base}
+            if extras:
+                base.update(extras)
+        except Exception:
+            pass
+        return convert_datetime_to_str(base)
+    # 处理 Pydantic BaseModel(v2) 或类似对象
+    if hasattr(obj, "model_dump") and callable(getattr(obj, "model_dump")):
+        try:
+            return convert_datetime_to_str(obj.model_dump())
+        except Exception:
+            pass
     if isinstance(obj, datetime):
         return obj.isoformat()
     elif isinstance(obj, dict):
         return {k: convert_datetime_to_str(v) for k, v in obj.items()}
     elif isinstance(obj, list):
         return [convert_datetime_to_str(item) for item in obj]
+    elif isinstance(obj, tuple) or isinstance(obj, set):
+        return [convert_datetime_to_str(item) for item in list(obj)]
+    # 通用对象：使用 __dict__ 进行序列化（用于简单对象，如动态 product 对象）
+    elif hasattr(obj, "__dict__"):
+        try:
+            return convert_datetime_to_str(vars(obj))
+        except Exception:
+            return str(obj)
     else:
         return obj
 

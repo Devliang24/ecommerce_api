@@ -11,7 +11,8 @@ RUN pip install --no-cache-dir -i https://pypi.tuna.tsinghua.edu.cn/simple \
     bcrypt==4.0.1 \
     python-multipart==0.0.6 \
     pydantic-settings==2.1.0 \
-    email-validator==2.0.0
+    email-validator==2.0.0 \
+    watchfiles==0.21.0
 
 # 复制应用代码
 COPY app/ app/

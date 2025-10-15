@@ -104,6 +104,16 @@ async def add_item_to_cart(
     )
 
 
+# 兼容旧版/测试用快捷路由：添加商品到购物车
+@router.post("/add", status_code=status.HTTP_201_CREATED)
+async def add_item_compat(
+    item: CartItemCreate,
+    current_user: User = Depends(get_current_user),
+):
+    # 直接复用主逻辑
+    return await add_item_to_cart(item=item, current_user=current_user)
+
+
 @router.delete("/items/{product_id}")
 async def remove_item_from_cart(
     product_id: int,
@@ -140,6 +150,15 @@ async def remove_item_from_cart(
         message="从购物车移除商品成功",
         data=cart
     )
+
+
+# 兼容旧版/测试用快捷路由：从购物车移除商品
+@router.delete("/remove/{product_id}")
+async def remove_item_compat(
+    product_id: int,
+    current_user: User = Depends(get_current_user),
+):
+    return await remove_item_from_cart(product_id=product_id, current_user=current_user)
 
 
 @router.put("/items/{product_id}")

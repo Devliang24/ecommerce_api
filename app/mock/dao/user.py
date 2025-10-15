@@ -94,7 +94,7 @@ class MockUserDAO:
     
     async def authenticate_user(self, username: str, password: str) -> Optional[User]:
         """Authenticate user"""
-        user = await self.get_by_username(db, username)
+        user = await self.get_by_username(username)
         if user:
             from app.core.security import verify_password
             if verify_password(password, user.hashed_password):

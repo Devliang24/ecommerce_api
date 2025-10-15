@@ -191,3 +191,22 @@ async def get_product_by_id(
     )
 
 
+@router.get("/search")
+async def search_products(
+    q: str = Query("", description="Search keyword"),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+):
+    """
+    Search products by keyword in name and description.
+    """
+    items = await product_dao.search_products(q, skip=skip, limit=limit)
+    total = await product_dao.count_search_results(q)
+    return make_paginated_response(
+        items=items,
+        total=total,
+        page=(skip // limit) + 1,
+        page_size=limit,
+        message="搜索产品成功"
+    )
+
