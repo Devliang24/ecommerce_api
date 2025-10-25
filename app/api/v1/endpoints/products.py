@@ -164,6 +164,27 @@ async def get_products(
     )
 
 
+@router.get("/search")
+async def search_products(
+    q: str = Query("", description="Search keyword"),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    product_repo: ProductRepository = Depends(get_product_repository),
+):
+    """
+    Search products by keyword in name and description.
+    """
+    items = await product_repo.search_products(q, skip=skip, limit=limit)
+    total = await product_repo.count_search_results(q)
+    return make_paginated_response(
+        items=items,
+        total=total,
+        page=(skip // limit) + 1,
+        page_size=limit,
+        message="搜索产品成功"
+    )
+
+
 @router.get("/{product_id}")
 async def get_product_by_id(
     product_id: int,
@@ -195,25 +216,4 @@ async def get_product_by_id(
         code=200,
         message="获取产品详情成功",
         data=product
-    )
-
-
-@router.get("/search")
-async def search_products(
-    q: str = Query("", description="Search keyword"),
-    skip: int = Query(0, ge=0),
-    limit: int = Query(20, ge=1, le=100),
-    product_repo: ProductRepository = Depends(get_product_repository),
-):
-    """
-    Search products by keyword in name and description.
-    """
-    items = await product_repo.search_products(q, skip=skip, limit=limit)
-    total = await product_repo.count_search_results(q)
-    return make_paginated_response(
-        items=items,
-        total=total,
-        page=(skip // limit) + 1,
-        page_size=limit,
-        message="搜索产品成功"
     )

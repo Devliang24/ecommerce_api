@@ -2,6 +2,7 @@
 分类管理测试
 """
 import requests
+import uuid
 from conftest import assert_success_response, assert_error_response
 
 
@@ -53,7 +54,7 @@ class TestCategories:
     def test_create_category(self, base_url, admin_headers):
         """测试创建分类（需要管理员权限）"""
         category_data = {
-            "name": f"Test Category {int(requests.get(f'{base_url}/health').elapsed.total_seconds() * 1000)}",
+            "name": f"Test Category {uuid.uuid4().hex[:8]}",
             "description": "Test category description"
         }
         

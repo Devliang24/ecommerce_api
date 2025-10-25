@@ -24,7 +24,21 @@ def _to_order_item_model(item: OrderItemORM) -> OrderItemModel:
         created_at=item.created_at,
     )
     if item.product:
-        setattr(order_item, "product", item.product)
+        setattr(
+            order_item,
+            "product",
+            {
+                "id": item.product.id,
+                "name": item.product.name,
+                "description": item.product.description,
+                "price": item.product.price,
+                "stock": item.product.stock,
+                "category_id": item.product.category_id,
+                "is_active": item.product.is_active,
+                "created_at": item.product.created_at,
+                "updated_at": item.product.updated_at,
+            },
+        )
     return order_item
 
 
@@ -46,17 +60,19 @@ class OrderRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    async def _order_query(self) -> Select:
+    def _order_query(self) -> Select:
         return select(OrderORM).options(
             joinedload(OrderORM.items).joinedload(OrderItemORM.product)
         )
 
     async def get_by_id(self, order_id: int) -> Optional[OrderModel]:
-        order = await self.session.get(
-            OrderORM,
-            order_id,
-            options=[joinedload(OrderORM.items).joinedload(OrderItemORM.product)],
+        stmt = (
+            select(OrderORM)
+            .options(joinedload(OrderORM.items).joinedload(OrderItemORM.product))
+            .where(OrderORM.id == order_id)
         )
+        result = await self.session.execute(stmt)
+        order = result.scalars().unique().one_or_none()
         return _to_order_model(order) if order else None
 
     async def get_with_details(self, order_id: int) -> Optional[OrderModel]:
@@ -93,7 +109,7 @@ class OrderRepository:
         await self.session.refresh(order)
         return await self.get_by_id(order.id)
 
-    async def _apply_filters(self, stmt: Select, **filters) -> Select:
+    def _apply_filters(self, stmt: Select, **filters) -> Select:
         if filters.get("status"):
             stmt = stmt.where(OrderORM.status == filters["status"])
         if user_id := filters.get("user_id"):
@@ -107,8 +123,8 @@ class OrderRepository:
         limit: int = 20,
         **filters,
     ) -> List[OrderModel]:
-        stmt = await self._order_query()
-        stmt = await self._apply_filters(stmt, user_id=user_id, **filters)
+        stmt = self._order_query()
+        stmt = self._apply_filters(stmt, user_id=user_id, **filters)
         stmt = stmt.order_by(OrderORM.created_at.desc()).offset(skip).limit(limit)
         result = await self.session.execute(stmt)
         return [_to_order_model(order) for order in result.scalars().unique().all()]
@@ -119,21 +135,21 @@ class OrderRepository:
         limit: int = 20,
         **filters,
     ) -> List[OrderModel]:
-        stmt = await self._order_query()
-        stmt = await self._apply_filters(stmt, **filters)
+        stmt = self._order_query()
+        stmt = self._apply_filters(stmt, **filters)
         stmt = stmt.order_by(OrderORM.created_at.desc()).offset(skip).limit(limit)
         result = await self.session.execute(stmt)
         return [_to_order_model(order) for order in result.scalars().unique().all()]
 
     async def count_user_orders(self, user_id: int, **filters) -> int:
         stmt = select(func.count(OrderORM.id))
-        stmt = await self._apply_filters(stmt, user_id=user_id, **filters)
+        stmt = self._apply_filters(stmt, user_id=user_id, **filters)
         result = await self.session.execute(stmt)
         return int(result.scalar_one())
 
     async def count_all_orders(self, **filters) -> int:
         stmt = select(func.count(OrderORM.id))
-        stmt = await self._apply_filters(stmt, **filters)
+        stmt = self._apply_filters(stmt, **filters)
         result = await self.session.execute(stmt)
         return int(result.scalar_one())
 

@@ -10,11 +10,11 @@ from app.models.user import User
 from app.core.deps_loader import get_user_repository
 from app.repositories.user import UserRepository
 
-bearer_auth = HTTPBearer()
+bearer_auth = HTTPBearer(auto_error=False)
 
 
 async def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(bearer_auth),
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_auth),
     user_repo: UserRepository = Depends(get_user_repository),
 ) -> User:
     """Get current authenticated user using JWT Bearer Token"""
@@ -28,6 +28,10 @@ async def get_current_user(
     )
 
     try:
+        if credentials is None:
+            logger.warning("No credentials provided")
+            raise credentials_exception
+
         # Get token from credentials
         token = credentials.credentials
         logger.info(f"Bearer Token authentication attempt")
