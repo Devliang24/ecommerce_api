@@ -1,13 +1,13 @@
 # E-commerce API 核心版本实施计划
 
 ## 项目概述
-构建一个精简的电商平台核心API系统，包含17个核心接口，使用FastAPI框架和内存数据存储，专注于核心电商功能。
+构建一个精简的电商平台核心API系统，包含17个核心接口，使用FastAPI框架和SQLite持久化存储，专注于核心电商功能。
 
 ## 架构 & 技术栈
 - **框架**: FastAPI (async支持)
-- **数据存储**: 内存数据存储 (Mock Database)
-- **缓存**: Mock Redis客户端
-- **认证**: HTTP Basic Authentication
+- **数据存储**: SQLite + SQLAlchemy Async
+- **缓存**: （当前版本无缓存依赖）
+- **认证**: JWT Bearer Token
 - **部署**: Docker容器化部署
 - **设计模式**: DAO模式，简化的分层架构
 
@@ -50,25 +50,25 @@
 - [x] 项目结构创建
 - [x] 核心配置 (config.py, security.py)
 - [x] Docker配置 (Dockerfile, docker-compose.yml)
-- [x] Mock数据库实现
+- [x] SQLite 数据库初始化脚本
 
 ### ✅ Phase 2: 数据模型 (已完成)
-- [x] Pydantic schemas设计
-- [x] Mock数据模型
-- [x] 内存数据存储实现
+- [x] Pydantic schemas 设计
+- [x] SQLAlchemy ORM 模型
+- [x] 数据迁移/初始化逻辑
 
-### ✅ Phase 3: DAO层实现 (已完成)
-- [x] 基础DAO类
-- [x] UserDAO (用户管理)
-- [x] CategoryDAO (分类管理)
-- [x] ProductDAO (商品管理)
-- [x] CartDAO (购物车管理)
-- [x] OrderDAO (订单管理)
+### ✅ Phase 3: 仓储层实现 (已完成)
+- [x] AsyncSession 会话工厂
+- [x] UserRepository (用户管理)
+- [x] CategoryRepository (分类管理)
+- [x] ProductRepository (商品管理)
+- [x] CartRepository (购物车管理)
+- [x] OrderRepository (订单管理)
 
 ### ✅ Phase 4: 认证授权 (已完成)
-- [x] HTTP Basic Authentication
+- [x] JWT Bearer Authentication
 - [x] 角色权限控制
-- [x] 用户注册接口
+- [x] 用户注册与登录接口
 
 ### ✅ Phase 5: API接口实现 (已完成)
 - [x] 用户管理接口 (2个)
@@ -99,14 +99,14 @@
 
 ### 性能特点
 - **快速启动**: 秒级部署
-- **内存存储**: 高性能数据访问
-- **异步支持**: FastAPI异步处理
+- **SQLite**: 轻量持久化存储
+- **异步支持**: FastAPI + SQLAlchemy Async
 - **容器化**: Docker标准化部署
 
 ### 安全特性
-- **认证机制**: HTTP Basic Authentication
+- **认证机制**: JWT Bearer Token
 - **权限控制**: 基于角色的访问控制
-- **数据验证**: Pydantic自动校验
+- **数据验证**: Pydantic 自动校验
 - **错误处理**: 统一错误响应格式
 
 ## 质量保证
@@ -155,10 +155,9 @@ uvicorn app.main:app --host 0.0.0.0 --port 9099 --reload
 - 用户权限细化
 
 ### 技术升级
-- 数据库持久化
-- Redis缓存集成
-- 消息队列支持
-- 微服务架构
+- 引入外部数据库集群（如PostgreSQL）
+- 缓存层/消息队列集成
+- 微服务拆分
 
 ### 性能优化
 - 查询优化

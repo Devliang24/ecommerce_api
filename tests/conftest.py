@@ -24,16 +24,28 @@ def setup_api():
             time.sleep(2)
 
 
-@pytest.fixture(scope="session")
-def admin_auth():
-    """管理员认证信息"""
-    return ("admin", "admin123")
+def _get_token(base_url: str, username: str, password: str) -> str:
+    response = requests.post(
+        f"{base_url}/api/v1/auth/login",
+        json={"username": username, "password": password},
+        timeout=10,
+    )
+    data = assert_success_response(response)
+    return data["data"]["access_token"]
 
 
 @pytest.fixture(scope="session")
-def demo_auth():
-    """演示用户认证信息"""
-    return ("demo", "demo123")
+def admin_headers(base_url):
+    """管理员请求头，包含Bearer Token"""
+    token = _get_token(base_url, "admin", "admin123")
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture(scope="session")
+def demo_headers(base_url):
+    """演示用户请求头，包含Bearer Token"""
+    token = _get_token(base_url, "demo", "demo123")
+    return {"Authorization": f"Bearer {token}"}
 
 
 @pytest.fixture(scope="session")

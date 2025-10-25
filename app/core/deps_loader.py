@@ -1,19 +1,41 @@
-"""Dependency loader for lightweight mock mode"""
-# Mock implementations only
-from app.mock.session import get_db
-from app.mock.redis_client import mock_redis_client as redis_client
-from app.mock.dao.user import mock_user_dao as user_dao
-from app.mock.dao.product import mock_product_dao as product_dao
-from app.mock.dao.category import mock_category_dao as category_dao
-from app.mock.dao.cart import mock_cart_dao as cart_dao
-from app.mock.dao.order import mock_order_dao as order_dao
+"""Dependency loader for database-backed repositories."""
+
+from fastapi import Depends
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.session import get_db
+from app.repositories.cart import CartRepository
+from app.repositories.category import CategoryRepository
+from app.repositories.order import OrderRepository
+from app.repositories.product import ProductRepository
+from app.repositories.user import UserRepository
+
+
+async def get_user_repository(db: AsyncSession = Depends(get_db)) -> UserRepository:
+    return UserRepository(db)
+
+
+async def get_product_repository(db: AsyncSession = Depends(get_db)) -> ProductRepository:
+    return ProductRepository(db)
+
+
+async def get_category_repository(db: AsyncSession = Depends(get_db)) -> CategoryRepository:
+    return CategoryRepository(db)
+
+
+async def get_cart_repository(db: AsyncSession = Depends(get_db)) -> CartRepository:
+    return CartRepository(db)
+
+
+async def get_order_repository(db: AsyncSession = Depends(get_db)) -> OrderRepository:
+    return OrderRepository(db)
+
 
 __all__ = [
-    'get_db',
-    'redis_client',
-    'user_dao',
-    'product_dao',
-    'category_dao',
-    'cart_dao',
-    'order_dao'
+    "get_db",
+    "get_user_repository",
+    "get_product_repository",
+    "get_category_repository",
+    "get_cart_repository",
+    "get_order_repository",
 ]

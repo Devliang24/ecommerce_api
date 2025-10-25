@@ -1,7 +1,6 @@
-from fastapi import FastAPI, HTTPException, Request, Depends
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.security import HTTPBearer
 from fastapi.exceptions import RequestValidationError
 from contextlib import asynccontextmanager
 import logging
@@ -12,7 +11,9 @@ import uuid
 from app.core.config import settings
 from app.api.v1.api import api_router
 from app.core.utils import convert_datetime_to_str
-from app.mock.redis_client import mock_redis_client as redis_client
+from app.db.base import Base
+from app.db.session import engine, async_session_factory
+from app.db.init_db import seed_database
 
 
 # Configure logging
@@ -27,22 +28,24 @@ async def lifespan(app: FastAPI):
     logger.info("Starting up E-commerce API...")
     
     try:
-        logger.info("Using lightweight mock mode - no external dependencies")
+        logger.info("Initializing database schema...")
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+
+        async with async_session_factory() as session:
+            await seed_database(session)
+
         logger.info("Startup complete")
-        
+
         yield
-        
+
     except Exception as e:
         logger.error(f"Startup failed: {e}")
         raise
-    
+
     finally:
-        # Shutdown
         logger.info("Shutting down E-commerce API...")
-        
-        # No cleanup needed for mock mode
-        pass
-        
+        await engine.dispose()
         logger.info("Shutdown complete")
 
 
@@ -150,15 +153,12 @@ async def general_exception_handler(request: Request, exc: Exception):
 async def health_check():
     """Health check endpoint with unified response format"""
     try:
-        # Mock mode status
-        redis_status = "mock"
-        
         health_data = {
             "status": "healthy",
             "service": settings.PROJECT_NAME,
             "version": settings.VERSION,
             "environment": settings.ENVIRONMENT,
-            "redis": redis_status,
+            "database": "sqlite",
             "timestamp": datetime.now().isoformat()
         }
         
@@ -272,7 +272,7 @@ if settings.DEBUG:
                 "debug": settings.DEBUG,
                 "api_v1_str": settings.API_V1_STR
             },
-            "redis_connected": redis_client.redis is not None
+            "database_url": settings.DATABASE_URL
         }
 
 

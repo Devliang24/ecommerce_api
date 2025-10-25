@@ -50,14 +50,14 @@ class TestCategories:
         assert_error_response(response, 404)
         print("✅ 不存在的分类正确返回404")
 
-    def test_create_category(self, base_url, admin_auth):
+    def test_create_category(self, base_url, admin_headers):
         """测试创建分类（需要管理员权限）"""
         category_data = {
             "name": f"Test Category {int(requests.get(f'{base_url}/health').elapsed.total_seconds() * 1000)}",
             "description": "Test category description"
         }
         
-        response = requests.post(f"{base_url}/api/v1/categories/", json=category_data, auth=admin_auth)
+        response = requests.post(f"{base_url}/api/v1/categories/", json=category_data, headers=admin_headers)
         data = assert_success_response(response, 201)
         
         category = data["data"]
@@ -66,13 +66,13 @@ class TestCategories:
         assert category["description"] == category_data["description"]
         print(f"✅ 创建分类成功: {category['name']} (ID: {category['id']})")
 
-    def test_create_category_unauthorized(self, base_url, demo_auth):
+    def test_create_category_unauthorized(self, base_url, demo_headers):
         """测试非管理员创建分类"""
         category_data = {
             "name": "Unauthorized Category",
             "description": "Should not be created"
         }
         
-        response = requests.post(f"{base_url}/api/v1/categories/", json=category_data, auth=demo_auth)
+        response = requests.post(f"{base_url}/api/v1/categories/", json=category_data, headers=demo_headers)
         assert_error_response(response, 403)
         print("✅ 非管理员创建分类正确被拒绝")

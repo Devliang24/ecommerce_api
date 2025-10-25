@@ -7,16 +7,15 @@ from app.core.security import verify_token
 from app.models.user import User
 
 # Lightweight mode imports
-from app.mock.session import get_db
-from app.mock.redis_client import mock_redis_client as redis_client
-from app.mock.dao.user import mock_user_dao as user_dao
+from app.core.deps_loader import get_user_repository
+from app.repositories.user import UserRepository
 
 bearer_auth = HTTPBearer()
 
 
 async def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(bearer_auth),
-
+    user_repo: UserRepository = Depends(get_user_repository),
 ) -> User:
     """Get current authenticated user using JWT Bearer Token"""
     import logging
@@ -50,7 +49,7 @@ async def get_current_user(
         logger.info(f"Token valid for user: {username}")
 
         # Get user from database
-        user = await user_dao.get_by_id(user_id)
+        user = await user_repo.get_by_id(user_id)
         if user is None:
             logger.warning(f"User not found: {username}")
             raise credentials_exception
@@ -96,7 +95,7 @@ async def get_optional_current_user(
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(
         HTTPBearer(auto_error=False)
     ),
-
+    user_repo: UserRepository = Depends(get_user_repository),
 ) -> Optional[User]:
     """Get current user if authenticated, None otherwise"""
     if not credentials:
@@ -117,7 +116,7 @@ async def get_optional_current_user(
             return None
 
         # Get user from database
-        user = await user_dao.get_by_id(user_id)
+        user = await user_repo.get_by_id(user_id)
         if user is None:
             return None
 
@@ -149,10 +148,7 @@ require_user_or_admin = require_roles("user", "admin")
 
 
 async def get_redis_client():
-    """Get Redis client dependency"""
-    if not redis_client.redis:
-        await redis_client.connect()
-    return redis_client
+    raise RuntimeError("Redis support has been removed in SQLite mode")
 
 
 class CommonQueryParams:

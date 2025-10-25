@@ -22,7 +22,7 @@ echo "📋 Testing 17 core interfaces with 20 test cases"
 echo ""
 
 # Run tests
-python -m pytest tests/test_api.py -v --tb=short
+python -m pytest tests -v --tb=short
 
 echo ""
 echo "🏁 Test execution completed!"

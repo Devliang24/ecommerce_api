@@ -16,7 +16,7 @@ class TestHealthAndBasic:
         assert data["data"]["status"] == "healthy"
         assert data["data"]["service"] == "E-commerce API Core Edition"
         assert data["data"]["version"] == "1.0.0"
-        assert data["data"]["redis"] == "mock"
+        assert data["data"]["database"] == "sqlite"
         print("✅ 健康检查通过")
 
     def test_api_documentation(self, base_url):

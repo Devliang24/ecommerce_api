@@ -8,9 +8,9 @@ from conftest import assert_success_response, assert_error_response
 class TestUsers:
     """用户管理测试"""
     
-    def test_get_current_user_profile(self, base_url, demo_auth):
+    def test_get_current_user_profile(self, base_url, demo_headers):
         """测试获取当前用户资料"""
-        response = requests.get(f"{base_url}/api/v1/users/me", auth=demo_auth)
+        response = requests.get(f"{base_url}/api/v1/users/me", headers=demo_headers)
         data = assert_success_response(response)
         
         user = data["data"]
@@ -21,14 +21,14 @@ class TestUsers:
         assert "updated_at" in user
         print(f"✅ 获取用户资料成功: {user['username']} ({user['email']})")
 
-    def test_update_user_profile(self, base_url, demo_auth):
+    def test_update_user_profile(self, base_url, demo_headers):
         """测试更新用户资料"""
         update_data = {
             "full_name": "Updated Demo User",
             "shipping_address": "456 Updated Street, New City, 54321"
         }
         
-        response = requests.put(f"{base_url}/api/v1/users/me", json=update_data, auth=demo_auth)
+        response = requests.put(f"{base_url}/api/v1/users/me", json=update_data, headers=demo_headers)
         data = assert_success_response(response)
         
         user = data["data"]

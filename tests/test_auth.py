@@ -8,9 +8,9 @@ from conftest import assert_success_response, assert_error_response
 class TestAuth:
     """认证相关测试"""
     
-    def test_admin_auth(self, base_url, admin_auth):
+    def test_admin_auth(self, base_url, admin_headers):
         """测试管理员认证"""
-        response = requests.get(f"{base_url}/api/v1/users/me", auth=admin_auth)
+        response = requests.get(f"{base_url}/api/v1/users/me", headers=admin_headers)
         data = assert_success_response(response)
         
         user = data["data"]
@@ -19,9 +19,9 @@ class TestAuth:
         assert user["is_active"] is True
         print("✅ 管理员认证成功")
 
-    def test_demo_user_auth(self, base_url, demo_auth):
+    def test_demo_user_auth(self, base_url, demo_headers):
         """测试演示用户认证"""
-        response = requests.get(f"{base_url}/api/v1/users/me", auth=demo_auth)
+        response = requests.get(f"{base_url}/api/v1/users/me", headers=demo_headers)
         data = assert_success_response(response)
         
         user = data["data"]
@@ -56,6 +56,7 @@ class TestAuth:
         assert_error_response(response, 401)
         
         # 测试错误的认证信息
-        response = requests.get(f"{base_url}/api/v1/users/me", auth=("wrong", "credentials"))
+        headers = {"Authorization": "Bearer invalid"}
+        response = requests.get(f"{base_url}/api/v1/users/me", headers=headers)
         assert_error_response(response, 401)
         print("✅ 未授权访问正确拒绝")

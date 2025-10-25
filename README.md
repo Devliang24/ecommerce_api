@@ -1,6 +1,6 @@
 # E-commerce API (Lightweight Core Edition)
 
-一个精简的电商平台核心API，基于FastAPI构建，使用内存数据存储，无需外部依赖。包含17个核心接口，专注于核心电商功能。
+一个精简的电商平台核心API，基于FastAPI构建，使用SQLite持久化存储，无需额外的数据库或缓存服务。包含17个核心接口，专注于核心电商功能。
 
 ## 🚀 核心特性
 
@@ -8,14 +8,14 @@
 - **商品管理**: 商品分类、商品展示、搜索、创建
 - **购物车**: 添加/移除商品、购物车查看
 - **订单系统**: 订单创建、订单查询、订单历史
-- **轻量部署**: 无需MySQL和Redis，使用内存存储
+- **轻量部署**: 无需MySQL和Redis，内置SQLite数据库即可运行
 - **API文档**: 自动生成的OpenAPI文档
 - **容器化部署**: 支持Docker一键部署
 
 ## 🛠 技术栈
 
 - **Backend**: FastAPI, Python 3.11
-- **Storage**: In-memory data store
+- **Storage**: SQLite (via SQLAlchemy async)
 - **Authentication**: JWT
 - **Testing**: Pytest
 - **Containerization**: Docker
@@ -130,10 +130,11 @@ ecommerce_api/
 ├── app/
 │   ├── api/                    # API路由
 │   ├── core/                   # 核心配置
-│   ├── mock/                   # Mock数据层
-│   │   ├── dao/               # 数据访问对象
-│   │   ├── database.py        # 内存数据库
-│   │   └── redis_client.py    # Mock Redis
+│   ├── db/                     # 数据库配置与模型
+│   │   ├── models/            # SQLAlchemy ORM 模型
+│   │   ├── session.py         # AsyncSession 工厂
+│   │   └── init_db.py         # 初始化与种子数据
+│   ├── repositories/          # 数据访问仓储层
 │   ├── models/                 # 数据模型
 │   ├── schemas/                # Pydantic模式
 │   └── main.py                # 应用入口
@@ -148,10 +149,11 @@ ecommerce_api/
 
 ```bash
 # 运行综合测试
-python -m pytest tests/test_api.py -v
+python -m pytest tests -v
 
 # 或直接运行测试文件
-python tests/test_api.py
+python -m pytest tests/test_auth.py
+python -m pytest tests/test_products.py
 ```
 
 ## 💡 特点

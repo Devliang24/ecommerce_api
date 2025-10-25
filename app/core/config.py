@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     
     # API Configuration
     API_V1_STR: str = "/api/v1"
+    DATABASE_URL: str = "sqlite+aiosqlite:///./ecommerce.db"
     
     # CORS Configuration
     BACKEND_CORS_ORIGINS: list = ["http://localhost:3000", "http://localhost:8080"]

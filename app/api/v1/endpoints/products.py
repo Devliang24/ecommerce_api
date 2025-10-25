@@ -1,11 +1,16 @@
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 
-from app.core.deps_loader import product_dao, category_dao
+from app.core.deps_loader import (
+    get_category_repository,
+    get_product_repository,
+)
 from app.api.deps import get_current_admin_user
 from app.schemas.product import ProductCreate
 from app.models.user import User
 from app.core.utils import make_response, make_paginated_response
+from app.repositories.category import CategoryRepository
+from app.repositories.product import ProductRepository
 
 router = APIRouter()
 
@@ -32,7 +37,8 @@ admin_required_responses = {
 async def create_product(
     product_data: ProductCreate,
     current_admin: User = Depends(get_current_admin_user),
-
+    product_repo: ProductRepository = Depends(get_product_repository),
+    category_repo: CategoryRepository = Depends(get_category_repository),
 ):
     """
     Create a new product - **REQUIRES ADMIN ROLE**
@@ -69,7 +75,7 @@ async def create_product(
         )
     
     # Check if category exists
-    category = await category_dao.get_by_id( product_data.category_id)
+    category = await category_repo.get_by_id(product_data.category_id)
     if not category:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -78,10 +84,10 @@ async def create_product(
     
     # Create product
     product_dict = product_data.model_dump()
-    product = await product_dao.create_product( product_dict)
+    product = await product_repo.create_product(product_dict)
     
     # Get product with category for response
-    product_with_category = await product_dao.get_by_id(product.id)
+    product_with_category = await product_repo.get_by_id(product.id)
     return make_response(
         success=True,
         code=201,
@@ -102,6 +108,7 @@ async def get_products(
     sort_by: str = Query("created_at", description="Field to sort by"),
     sort_order: str = Query("desc", regex="^(asc|desc)$", description="Sort order"),
 
+    product_repo: ProductRepository = Depends(get_product_repository),
 ):
     """
     Get products with advanced filtering and pagination.
@@ -127,7 +134,7 @@ async def get_products(
         )
     
     # Get products with filters
-    products = await product_dao.get_products(
+    products = await product_repo.get_products(
         skip=skip,
         limit=limit,
         category_id=category_id,
@@ -140,7 +147,7 @@ async def get_products(
     )
     
     # Get total count for pagination
-    total_count = await product_dao.count_products(
+    total_count = await product_repo.count_products(
         category_id=category_id,
         min_price=min_price,
         max_price=max_price,
@@ -160,7 +167,7 @@ async def get_products(
 @router.get("/{product_id}")
 async def get_product_by_id(
     product_id: int,
-
+    product_repo: ProductRepository = Depends(get_product_repository),
 ):
     """
     Get product by ID with category information.
@@ -169,7 +176,7 @@ async def get_product_by_id(
     
     This endpoint is heavily cached for performance.
     """
-    product = await product_dao.get_by_id(product_id)
+    product = await product_repo.get_by_id(product_id)
     
     if not product:
         raise HTTPException(
@@ -196,12 +203,13 @@ async def search_products(
     q: str = Query("", description="Search keyword"),
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
+    product_repo: ProductRepository = Depends(get_product_repository),
 ):
     """
     Search products by keyword in name and description.
     """
-    items = await product_dao.search_products(q, skip=skip, limit=limit)
-    total = await product_dao.count_search_results(q)
+    items = await product_repo.search_products(q, skip=skip, limit=limit)
+    total = await product_repo.count_search_results(q)
     return make_paginated_response(
         items=items,
         total=total,
@@ -209,4 +217,3 @@ async def search_products(
         page_size=limit,
         message="搜索产品成功"
     )
-

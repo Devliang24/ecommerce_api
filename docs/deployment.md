@@ -2,7 +2,7 @@
 
 ## 轻量化核心版本部署
 
-本项目是精简的电商API核心版本，包含17个核心接口，使用内存数据存储，无需外部依赖。
+本项目是精简的电商API核心版本，包含17个核心接口，使用SQLite完成持久化存储，无需外部数据库或缓存服务。
 
 ### 适用场景
 - 快速演示和POC验证
@@ -22,7 +22,7 @@ git checkout feature/lightweight-mock
 
 2. **配置环境**
 ```bash
-cp .env.mock .env
+cp .env.example .env
 ```
 
 3. **安装依赖**
@@ -40,27 +40,26 @@ uvicorn app.main:app --host 0.0.0.0 --port 9099 --reload
 **选项B: 使用Docker容器化部署**
 ```bash
 # 构建容器
-docker compose -f docker-compose.mock.yml build
+docker compose build
 
 # 启动容器
-docker compose -f docker-compose.mock.yml up -d
+docker compose up -d
 
 # 查看日志
-docker compose -f docker-compose.mock.yml logs -f
+docker compose logs -f
 
 # 停止容器
-docker compose -f docker-compose.mock.yml down
+docker compose down
 ```
 
 #### 核心版本特点
 - ✅ 无需外部依赖（MySQL/Redis）
 - ✅ 17个核心接口，涵盖完整电商流程
 - ✅ 内置测试数据（admin/demo用户）
-- ✅ 快速启动（秒级部署）
+- ✅ SQLite 持久化存储（重启数据保留）
 - ✅ 支持Docker容器化部署
 - ✅ 简化的架构，易于理解和扩展
-- ❌ 数据不持久化（重启后数据丢失）
-- ❌ 不支持多实例部署
+- ⚠️ SQLite 在高并发/多实例部署下存在写锁限制
 
 #### 容器化部署优势
 - 环境一致性
@@ -99,7 +98,7 @@ docker compose -f docker-compose.mock.yml down
 - `POST /api/v1/orders/checkout` - 结账创建订单
 - `GET /api/v1/orders/` - 获取用户订单列表
 - `GET /api/v1/orders/{id}` - 根据ID获取订单详情
-- `GET /api/v1/orders/all` - 获取所有订单 (管理员)
+- `GET /api/v1/orders/admin/all` - 获取所有订单 (管理员)
 
 ## 测试与验证
 
@@ -109,7 +108,7 @@ docker compose -f docker-compose.mock.yml down
 docker compose up -d
 
 # 运行测试
-python -m pytest tests/test_api.py -v
+python -m pytest tests -v
 ```
 
 ### 预设账号

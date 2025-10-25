@@ -55,7 +55,7 @@ class TestProducts:
         assert "total" in data["data"]
         print(f"✅ 商品搜索功能正常，找到 {data['data']['total']} 个结果")
 
-    def test_create_product(self, base_url, admin_auth):
+    def test_create_product(self, base_url, admin_headers):
         """测试创建商品（需要管理员权限）"""
         # 先获取一个分类ID
         categories_response = requests.get(f"{base_url}/api/v1/categories/")
@@ -70,7 +70,7 @@ class TestProducts:
             "category_id": category_id
         }
         
-        response = requests.post(f"{base_url}/api/v1/products/", json=product_data, auth=admin_auth)
+        response = requests.post(f"{base_url}/api/v1/products/", json=product_data, headers=admin_headers)
         data = assert_success_response(response, 201)
         
         product = data["data"]
@@ -80,7 +80,7 @@ class TestProducts:
         assert product["stock"] == product_data["stock"]
         print(f"✅ 创建商品成功: {product['name']} (ID: {product['id']})")
 
-    def test_create_product_unauthorized(self, base_url, demo_auth):
+    def test_create_product_unauthorized(self, base_url, demo_headers):
         """测试非管理员创建商品"""
         product_data = {
             "name": "Unauthorized Product",
@@ -90,7 +90,7 @@ class TestProducts:
             "category_id": 1
         }
         
-        response = requests.post(f"{base_url}/api/v1/products/", json=product_data, auth=demo_auth)
+        response = requests.post(f"{base_url}/api/v1/products/", json=product_data, headers=demo_headers)
         assert_error_response(response, 403)
         print("✅ 非管理员创建商品正确被拒绝")
 

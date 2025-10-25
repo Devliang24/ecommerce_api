@@ -55,7 +55,12 @@ def convert_datetime_to_str(obj: Any) -> Any:
     # 通用对象：使用 __dict__ 进行序列化（用于简单对象，如动态 product 对象）
     elif hasattr(obj, "__dict__"):
         try:
-            return convert_datetime_to_str(vars(obj))
+            data = {
+                k: v
+                for k, v in vars(obj).items()
+                if not k.startswith("_sa_")
+            }
+            return convert_datetime_to_str(data)
         except Exception:
             return str(obj)
     else:

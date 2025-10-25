@@ -4,12 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a lightweight e-commerce API built with FastAPI that uses in-memory storage instead of external databases. The project is designed for quick deployment and testing without external dependencies like MySQL or Redis.
+This is a lightweight e-commerce API built with FastAPI using an async SQLite backend via SQLAlchemy. The project is designed for quick deployment and testing without external dependencies like MySQL or Redis.
 
 **Key Features:**
 - 17 core e-commerce API endpoints
-- JWT authentication with HTTP Basic Auth in OpenAPI docs
-- In-memory data storage (non-persistent)
+- JWT authentication with Bearer tokens (Swagger UI supports interactive auth)
+- SQLite persistent storage (single-file database)
 - Pre-loaded test data with admin/demo accounts
 - Docker containerization support
 
@@ -39,7 +39,7 @@ python -m pytest tests/ -m "cart" -v
 
 # Run individual test files
 python -m pytest tests/test_auth.py -v
-python tests/test_api.py  # Alternative direct execution
+python -m pytest tests/test_products.py -v
 ```
 
 ### Docker Deployment
@@ -64,10 +64,11 @@ docker compose down
 - CORS middleware and HTTP Basic Auth security scheme override
 - Health check endpoint at `/health`
 
-**Mock Data Layer (`app/mock/`)**
-- `database.py`: In-memory database with pre-loaded test data
-- `redis_client.py`: Mock Redis client for caching simulation
-- `dao/`: Data Access Objects for different entities (cart, product, etc.)
+**Data Layer (`app/db/` + `app/repositories/`)**
+- `db/models/`: SQLAlchemy ORM models
+- `db/session.py`: Async engine + session factory (SQLite)
+- `db/init_db.py`: Schema creation & seed data
+- `repositories/`: Async repositories wrapping database access
 
 **API Structure (`app/api/v1/endpoints/`)**
 - Modular endpoint files: `auth.py`, `users.py`, `products.py`, `categories.py`, `cart.py`, `orders.py`
@@ -75,37 +76,38 @@ docker compose down
 - HTTP Basic Authentication for OpenAPI documentation
 
 **Data Models**
-- `app/models/`: Database models (for reference, not used with mock storage)
+- `app/models/`: Lightweight dataclasses for response formatting
 - `app/schemas/`: Pydantic schemas for request/response validation
 
 ### Authentication System
 
-- **Mock Implementation**: Uses in-memory user store instead of database
+- **Repository Implementation**: Users stored in SQLite, accessed via repositories
 - **Pre-configured Accounts**:
   - Admin: username `admin`, password `admin123`
   - Demo user: username `demo`, password `demo123`
 - **JWT Tokens**: Standard JWT with configurable expiration
-- **OpenAPI Integration**: HTTP Basic Auth in Swagger UI (username:password)
+- **OpenAPI Integration**: Use the “Authorize” button with `Bearer <token>` obtained from `/auth/login`
 
 ### Data Storage Architecture
 
-The application uses a mock database (`MockDB` class) that simulates a real database:
-- In-memory dictionaries for users, products, categories, orders, carts
-- Auto-incrementing ID counters for each entity type
-- Pre-loaded test data for immediate functionality
-- Non-persistent (resets on restart)
+The application uses SQLite with SQLAlchemy’s async engine:
+- Single `ecommerce.db` file adjacent to the app
+- Full relational schema for users, products, categories, carts, orders
+- Seed data loaded on startup via `seed_database`
+- Supports async queries through repositories
 
 ### Configuration
 
 **Environment Variables** (`.env` file):
 - `SECRET_KEY`: JWT signing key
+- `DATABASE_URL`: SQLite connection string (default `sqlite+aiosqlite:///./ecommerce.db`)
 - `ENVIRONMENT`: development/production
 - `DEBUG`: Enable debug features and request logging
 - `API_V1_STR`: API version prefix (default: `/api/v1`)
 
 **Important Settings** (`app/core/config.py`):
 - Default pagination: 20 items, max 100
-- Cache TTL settings (simulated in mock mode)
+- SQLite database URL + debug flag
 - CORS origins configuration
 
 ## Testing Strategy
@@ -136,5 +138,5 @@ Test configuration in `tests/pytest.ini` includes logging setup and marker defin
 
 - All API responses follow a unified format with `success`, `code`, `message`, `data`, and `timestamp` fields
 - DateTime serialization is handled by `app/core/utils.py`
-- The mock database automatically creates relationships (e.g., user carts, order items)
+- Repository layer encapsulates relationships (e.g., eager loading order items/products)
 - Authentication tokens are required for most endpoints except registration and health checks

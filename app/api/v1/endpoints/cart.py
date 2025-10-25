@@ -1,11 +1,16 @@
 from typing import Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from app.core.deps_loader import cart_dao, product_dao
+from app.core.deps_loader import (
+    get_cart_repository,
+    get_product_repository,
+)
 from app.api.deps import get_current_user
 from app.schemas.cart import Cart, CartItemCreate, CartItemUpdate
 from app.models.user import User
 from app.core.utils import make_response
+from app.repositories.cart import CartRepository
+from app.repositories.product import ProductRepository
 
 router = APIRouter()
 
@@ -13,7 +18,7 @@ router = APIRouter()
 @router.get("/")
 async def get_cart(
     current_user: User = Depends(get_current_user),
-
+    cart_repo: CartRepository = Depends(get_cart_repository),
 ) -> Dict[str, Any]:
     """
     Get the current user's shopping cart.
@@ -22,7 +27,7 @@ async def get_cart(
 
     Returns the cart with all items, including product details and calculated totals.
     """
-    cart = await cart_dao.get_cart(current_user.id)
+    cart = await cart_repo.get_cart(current_user.id)
     return make_response(
         success=True,
         code=200,
@@ -35,7 +40,8 @@ async def get_cart(
 async def add_item_to_cart(
     item: CartItemCreate,
     current_user: User = Depends(get_current_user),
-
+    cart_repo: CartRepository = Depends(get_cart_repository),
+    product_repo: ProductRepository = Depends(get_product_repository),
 ) -> Dict[str, Any]:
     """
     Add an item to the shopping cart.
@@ -55,7 +61,7 @@ async def add_item_to_cart(
         )
 
     # Check if product exists and is active
-    product = await product_dao.get_by_id(item.product_id)
+    product = await product_repo.get_by_id(item.product_id)
     if not product:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -69,7 +75,7 @@ async def add_item_to_cart(
         )
 
     # Check stock availability
-    current_cart_quantity = await cart_dao.get_item_quantity(current_user.id, item.product_id)
+    current_cart_quantity = await cart_repo.get_item_quantity(current_user.id, item.product_id)
     total_requested = current_cart_quantity + item.quantity
 
     if total_requested > product.stock:
@@ -86,16 +92,8 @@ async def add_item_to_cart(
             )
 
     # Add item to cart
-    success = await cart_dao.add_item(current_user.id, item.product_id, item.quantity)
+    cart = await cart_repo.add_item(current_user.id, item.product_id, item.quantity)
 
-    if not success:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="添加商品到购物车失败"
-        )
-
-    # Return updated cart
-    cart = await cart_dao.get_cart(current_user.id)
     return make_response(
         success=True,
         code=201,
@@ -109,16 +107,23 @@ async def add_item_to_cart(
 async def add_item_compat(
     item: CartItemCreate,
     current_user: User = Depends(get_current_user),
+    cart_repo: CartRepository = Depends(get_cart_repository),
+    product_repo: ProductRepository = Depends(get_product_repository),
 ):
     # 直接复用主逻辑
-    return await add_item_to_cart(item=item, current_user=current_user)
+    return await add_item_to_cart(
+        item=item,
+        current_user=current_user,
+        cart_repo=cart_repo,
+        product_repo=product_repo,
+    )
 
 
 @router.delete("/items/{product_id}")
 async def remove_item_from_cart(
     product_id: int,
     current_user: User = Depends(get_current_user),
-
+    cart_repo: CartRepository = Depends(get_cart_repository),
 ) -> Dict[str, Any]:
     """
     Remove an item from the shopping cart.
@@ -126,7 +131,7 @@ async def remove_item_from_cart(
     Accessible by: User, Admin
     """
     # Check if item exists in cart
-    current_quantity = await cart_dao.get_item_quantity(current_user.id, product_id)
+    current_quantity = await cart_repo.get_item_quantity(current_user.id, product_id)
     if current_quantity == 0:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -134,16 +139,7 @@ async def remove_item_from_cart(
         )
 
     # Remove item from cart
-    success = await cart_dao.remove_item(current_user.id, product_id)
-
-    if not success:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="从购物车移除商品失败"
-        )
-
-    # Return updated cart
-    cart = await cart_dao.get_cart(current_user.id)
+    cart = await cart_repo.remove_item(current_user.id, product_id)
     return make_response(
         success=True,
         code=200,
@@ -157,8 +153,13 @@ async def remove_item_from_cart(
 async def remove_item_compat(
     product_id: int,
     current_user: User = Depends(get_current_user),
+    cart_repo: CartRepository = Depends(get_cart_repository),
 ):
-    return await remove_item_from_cart(product_id=product_id, current_user=current_user)
+    return await remove_item_from_cart(
+        product_id=product_id,
+        current_user=current_user,
+        cart_repo=cart_repo,
+    )
 
 
 @router.put("/items/{product_id}")
@@ -166,7 +167,8 @@ async def update_item_quantity(
     product_id: int,
     item_update: CartItemUpdate,
     current_user: User = Depends(get_current_user),
-
+    cart_repo: CartRepository = Depends(get_cart_repository),
+    product_repo: ProductRepository = Depends(get_product_repository),
 ) -> Dict[str, Any]:
     """
     Update item quantity in the shopping cart.
@@ -185,7 +187,7 @@ async def update_item_quantity(
         )
 
     # Check if item exists in cart
-    current_quantity = await cart_dao.get_item_quantity(current_user.id, product_id)
+    current_quantity = await cart_repo.get_item_quantity(current_user.id, product_id)
     if current_quantity == 0:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -194,15 +196,10 @@ async def update_item_quantity(
 
     # If quantity is 0, remove the item
     if item_update.quantity == 0:
-        success = await cart_dao.remove_item(current_user.id, product_id)
-        if not success:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="从购物车移除商品失败"
-            )
+        cart = await cart_repo.remove_item(current_user.id, product_id)
     else:
         # Check product availability and stock
-        product = await product_dao.get_by_id(product_id)
+        product = await product_repo.get_by_id(product_id)
         if not product:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -223,7 +220,7 @@ async def update_item_quantity(
             )
 
         # Update item quantity
-        success = await cart_dao.update_item_quantity(current_user.id, product_id, item_update.quantity)
+        success = await cart_repo.update_item_quantity(current_user.id, product_id, item_update.quantity)
         if not success:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -231,7 +228,7 @@ async def update_item_quantity(
             )
 
     # Return updated cart
-    cart = await cart_dao.get_cart(current_user.id)
+    cart = await cart_repo.get_cart(current_user.id)
     return make_response(
         success=True,
         code=200,
