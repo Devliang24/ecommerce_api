@@ -1,4 +1,25 @@
 services:
+  mysql:
+    image: mysql:5.7
+    container_name: ecommerce_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: ecommerce
+      MYSQL_USER: ecommerce_user
+      MYSQL_PASSWORD: ecommerce_pass
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-ppassword"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
   api:
     build:
       context: .
@@ -10,15 +31,13 @@ services:
     volumes:
       - ./app:/app/app
     environment:
-      # Lightweight mode - no configuration needed
-      
       # JWT Configuration
       SECRET_KEY: "your-secret-key-for-jwt-signing-12345"
       ALGORITHM: "HS256"
       ACCESS_TOKEN_EXPIRE_MINUTES: "30"
       
       # Application Configuration
-      PROJECT_NAME: "E-commerce API (Lightweight)"
+      PROJECT_NAME: "E-commerce API (MySQL)"
       VERSION: "1.0.0"
       ENVIRONMENT: "development"
       DEBUG: "True"
@@ -26,8 +45,20 @@ services:
       # API Configuration
       API_V1_STR: "/api/v1"
       
+      # Database - MySQL Configuration
+      DATABASE_URL: "mysql+aiomysql://root:password@mysql:3306/ecommerce"
+      DB_POOL_SIZE: "10"
+      DB_MAX_OVERFLOW: "20"
+      DB_POOL_RECYCLE: "3600"
+      DB_POOL_PRE_PING: "True"
+      DB_ECHO: "False"
+      
       # CORS Configuration
       BACKEND_CORS_ORIGINS: '["*"]'  # Allow all origins for demo
+    
+    depends_on:
+      mysql:
+        condition: service_healthy
     
     restart: unless-stopped
     
@@ -40,3 +71,6 @@ services:
       timeout: 10s
       retries: 3
       start_period: 40s
+
+volumes:
+  mysql_data:

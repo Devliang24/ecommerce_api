@@ -8,8 +8,6 @@ class Settings(BaseSettings):
     VERSION: str = "1.0.0"
     DESCRIPTION: str = "FastAPI E-commerce Backend System"
     
-    # Lightweight Mode - No external dependencies needed
-    
     # JWT Configuration
     SECRET_KEY: str
     ALGORITHM: str = "HS256"
@@ -21,7 +19,14 @@ class Settings(BaseSettings):
     
     # API Configuration
     API_V1_STR: str = "/api/v1"
-    DATABASE_URL: str = "sqlite+aiosqlite:///./ecommerce.db"
+    
+    # Database Configuration - MySQL
+    DATABASE_URL: str = "mysql+aiomysql://root:password@localhost:3306/ecommerce"
+    DB_POOL_SIZE: int = 10
+    DB_MAX_OVERFLOW: int = 20
+    DB_POOL_RECYCLE: int = 3600
+    DB_POOL_PRE_PING: bool = True
+    DB_ECHO: bool = False
     
     # CORS Configuration
     BACKEND_CORS_ORIGINS: list = ["http://localhost:3000", "http://localhost:8080"]
