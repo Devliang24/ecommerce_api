@@ -183,10 +183,10 @@ fetch('/api/v1/products/search', {
 
 ### Backward Compatibility
 
-- **GET endpoints remain functional** during transition period
-- **Identical response format** ensures client compatibility
+- **GET endpoints have been removed** - no backward compatibility
+- **POST endpoints provide identical functionality** with enhanced security
 - **Same business logic** guarantees result consistency
-- **Gradual migration** possible - no immediate breaking changes
+- **Immediate migration required** - all clients must use POST endpoints
 
 ## Response Format
 

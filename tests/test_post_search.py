@@ -256,91 +256,94 @@ class TestOrderPostSearch:
         print("✅ 认证验证正常工作")
 
 
-class TestPostSearchComparison:
-    """对比GET和POST搜索端点的一致性"""
+class TestPostSearchAdvanced:
+    """POST搜索端点高级功能测试"""
 
-    def test_product_search_get_vs_post_consistency(self, base_url):
-        """验证GET和POST商品搜索结果一致性"""
-        # GET请求参数
-        params = {
+    def test_product_search_complex_filters(self, base_url):
+        """测试产品搜索的复杂过滤器组合"""
+        search_data = {
             "search": "phone",
             "category_id": 1,
-            "min_price": 100,
-            "max_price": 1000,
+            "min_price": 50,
+            "max_price": 2000,
+            "in_stock": True,
+            "sort_by": "price",
+            "sort_order": "asc",
             "skip": 0,
-            "limit": 10,
-            "sort_by": "created_at",
-            "sort_order": "desc"
+            "limit": 10
         }
 
-        # POST请求数据
-        post_data = {
-            "search": "phone",
-            "category_id": 1,
-            "min_price": 100,
-            "max_price": 1000,
-            "skip": 0,
-            "limit": 10,
-            "sort_by": "created_at",
-            "sort_order": "desc"
-        }
+        response = requests.post(f"{base_url}/api/v1/products/search", json=search_data)
+        data = assert_success_response(response)
 
-        # 执行GET请求
-        get_response = requests.get(f"{base_url}/api/v1/products/", params=params)
-        get_data = assert_success_response(get_response)
+        products = data["data"]["items"]
 
-        # 执行POST请求
-        post_response = requests.post(f"{base_url}/api/v1/products/search", json=post_data)
-        post_data = assert_success_response(post_response)
+        # 验证价格排序
+        if len(products) > 1:
+            for i in range(len(products) - 1):
+                assert products[i]["price"] <= products[i + 1]["price"]
 
-        # 验证结果一致性
-        assert get_data["data"]["total"] == post_data["data"]["total"]
-        assert len(get_data["data"]["items"]) == len(post_data["data"]["items"])
+        # 验证库存过滤
+        for product in products:
+            assert product["stock"] > 0
+            assert product["is_active"] is True
 
-        print("✅ GET和POST商品搜索结果一致")
+        print(f"✅ 复杂过滤器测试通过，找到 {len(products)} 个商品")
 
-    def test_order_search_get_vs_post_consistency(self, demo_headers, base_url):
-        """验证GET和POST订单搜索结果一致性"""
-        # GET请求参数
-        params = {
+    def test_order_search_with_multiple_filters(self, admin_headers, base_url):
+        """测试订单搜索的多重过滤器"""
+        # 先创建一些测试数据或使用现有数据
+        search_data = {
             "status": "pending",
-            "skip": 0,
-            "limit": 10,
-            "sort_by": "created_at",
+            "sort_by": "total_price",
             "sort_order": "desc",
-            "scope": "user"
-        }
-
-        # POST请求数据
-        post_data = {
-            "status": "pending",
             "skip": 0,
-            "limit": 10,
-            "sort_by": "created_at",
-            "sort_order": "desc"
+            "limit": 5
         }
 
-        # 执行GET请求
-        get_response = requests.get(
-            f"{base_url}/api/v1/orders/",
-            params=params,
-            headers=demo_headers
+        response = requests.post(
+            f"{base_url}/api/v1/orders/admin/search",
+            json=search_data,
+            headers=admin_headers
         )
-        get_data = assert_success_response(get_response)
+        data = assert_success_response(response)
 
-        # 执行POST请求
-        post_response = requests.post(
-            f"{base_url}/api/v1/orders/search",
-            json=post_data,
-            headers=demo_headers
-        )
-        post_data = assert_success_response(post_response)
+        orders = data["data"]["items"]
 
-        # 验证结果一致性
-        assert get_data["data"]["total"] == post_data["data"]["total"]
-        assert len(get_data["data"]["items"]) == len(post_data["data"]["items"])
+        # 验证状态过滤
+        for order in orders:
+            assert order["status"] == "pending"
 
-        print("✅ GET和POST订单搜索结果一致")
+        # 验证价格排序（降序）
+        if len(orders) > 1:
+            for i in range(len(orders) - 1):
+                assert orders[i]["total_price"] >= orders[i + 1]["total_price"]
+
+        print(f"✅ 多重过滤器测试通过，找到 {len(orders)} 个pending订单")
+
+    def test_post_search_pagination_edge_cases(self, base_url):
+        """测试分页边界情况"""
+        search_data = {
+            "skip": 0,
+            "limit": 1  # 最小限制
+        }
+
+        response = requests.post(f"{base_url}/api/v1/products/search", json=search_data)
+        data = assert_success_response(response)
+
+        assert data["data"]["page"] == 1
+        assert data["data"]["page_size"] == 1
+        assert len(data["data"]["items"]) <= 1
+
+        # 测试大页面大小
+        search_data["limit"] = 100
+        response = requests.post(f"{base_url}/api/v1/products/search", json=search_data)
+        data = assert_success_response(response)
+
+        assert data["data"]["page_size"] == 100
+        assert len(data["data"]["items"]) <= 100
+
+        print("✅ 分页边界测试通过")
 
 
 if __name__ == "__main__":

@@ -11,16 +11,20 @@ class TestProducts:
     product_id = None
     
     def test_get_products(self, base_url):
-        """测试获取商品列表"""
-        response = requests.get(f"{base_url}/api/v1/products/")
+        """测试获取商品列表（使用POST搜索）"""
+        search_data = {
+            "skip": 0,
+            "limit": 20
+        }
+        response = requests.post(f"{base_url}/api/v1/products/search", json=search_data)
         data = assert_success_response(response)
-        
+
         # 检查分页结构
         assert "items" in data["data"]
         assert "total" in data["data"]
         assert "page" in data["data"]
         assert "page_size" in data["data"]
-        
+
         products = data["data"]["items"]
         assert isinstance(products, list)
         print(f"✅ 获取到 {len(products)} 个商品")
@@ -28,15 +32,16 @@ class TestProducts:
     def test_get_product_by_id(self, base_url):
         """测试根据ID获取商品"""
         # 先获取商品列表找到一个有效ID
-        products_response = requests.get(f"{base_url}/api/v1/products/")
+        search_data = {"skip": 0, "limit": 10}
+        products_response = requests.post(f"{base_url}/api/v1/products/search", json=search_data)
         products_data = assert_success_response(products_response)
-        
+
         if products_data["data"]["items"]:
             product_id = products_data["data"]["items"][0]["id"]
-            
+
             response = requests.get(f"{base_url}/api/v1/products/{product_id}")
             data = assert_success_response(response)
-            
+
             product = data["data"]
             assert product["id"] == product_id
             assert "name" in product
@@ -47,9 +52,14 @@ class TestProducts:
 
     def test_search_products(self, base_url):
         """测试商品搜索"""
-        response = requests.get(f"{base_url}/api/v1/products/search?q=phone")
+        search_data = {
+            "search": "phone",
+            "skip": 0,
+            "limit": 20
+        }
+        response = requests.post(f"{base_url}/api/v1/products/search", json=search_data)
         data = assert_success_response(response)
-        
+
         # 检查搜索结果结构
         assert "items" in data["data"]
         assert "total" in data["data"]

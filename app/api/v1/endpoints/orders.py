@@ -1,5 +1,5 @@
 from typing import Any, Dict, Optional
-from fastapi import APIRouter, Depends, HTTPException, status, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, status, Query
 
 from app.core.deps_loader import get_order_repository
 from app.api.deps import get_current_user, get_current_admin_user
@@ -86,109 +86,8 @@ async def checkout_order(
     return make_response(success=True, code=201, message="订单创建成功", data=order)
 
 
-@router.get("/", deprecated=True, summary="Legacy Order List - Use POST /search instead")
-async def get_orders(
-    skip: int = Query(0, ge=0, description="Number of orders to skip"),
-    limit: int = Query(20, ge=1, le=100, description="Number of orders to return"),
-    status_filter: Optional[str] = Query(None, alias="status", description="Filter by order status"),
-    sort_by: str = Query("created_at", description="Field to sort by"),
-    sort_order: str = Query("desc", regex="^(asc|desc)$", description="Sort order"),
-    scope: str = Query("user", regex="^(user|all)$", description="Order scope: 'user' for own orders, 'all' for all orders (admin only)"),
-    current_user: User = Depends(get_current_user),
-    order_repo: OrderRepository = Depends(get_order_repository),
-):
-    """
-    Get orders based on user role and scope.
-    
-    Accessible by: User (own orders), Admin (own or all orders)
-    
-    Query parameters:
-    - **skip**: Number of orders to skip (pagination)
-    - **limit**: Number of orders to return (max 100)
-    - **status**: Filter by order status (pending, confirmed, shipped, delivered, cancelled)
-    - **sort_by**: Field to sort by (created_at, total_price, status)
-    - **sort_order**: Sort order (asc or desc)
-    - **scope**: 'user' for own orders, 'all' for all orders (admin only)
-    """
-    # Validate status filter
-    if status_filter:
-        valid_statuses = ["pending", "confirmed", "shipped", "delivered", "cancelled"]
-        if status_filter not in valid_statuses:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid status. Must be one of: {', '.join(valid_statuses)}"
-            )
-    
-    # Check if user can access all orders
-    if scope == "all" and current_user.role != "admin":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only admin users can access all orders"
-        )
-    
-    # Get orders based on scope
-    if scope == "all":
-        orders = await order_repo.get_all_orders(
-            skip=skip,
-            limit=limit,
-            status=status_filter,
-            sort_by=sort_by,
-            sort_order=sort_order
-        )
-        total_count = await order_repo.count_all_orders(status=status_filter)
-        message = "获取全部订单列表成功"
-    else:
-        orders = await order_repo.get_user_orders(
-            user_id=current_user.id,
-            skip=skip,
-            limit=limit,
-            status=status_filter,
-            sort_by=sort_by,
-            sort_order=sort_order
-        )
-        total_count = await order_repo.count_user_orders(current_user.id, status=status_filter)
-        message = "获取订单列表成功"
-    
-    return make_paginated_response(
-        items=orders,
-        total=total_count,
-        page=(skip // limit) + 1,
-        page_size=limit,
-        message=message
-    )
 
 
-@router.get("/admin/all", deprecated=True, summary="Legacy Admin Orders - Use POST /admin/search instead")
-async def admin_get_all_orders(
-    request: Request,
-    skip: int = Query(0, ge=0),
-    limit: int = Query(20, ge=1, le=100),
-    status_filter: Optional[str] = Query(None, alias="status"),
-    sort_by: str = Query("created_at"),
-    sort_order: str = Query("desc", regex="^(asc|desc)$"),
-    current_admin: User = Depends(get_current_admin_user),
-    order_repo: OrderRepository = Depends(get_order_repository),
-):
-    """
-    Admin-only: get all orders (兼容测试/旧版路由)。
-
-    ⚠️ **DEPRECATED**: Use POST /api/v1/orders/admin/search instead for better security.
-    """
-    orders = await order_repo.get_all_orders(
-        skip=skip,
-        limit=limit,
-        status=status_filter,
-        sort_by=sort_by,
-        sort_order=sort_order,
-    )
-    total_count = await order_repo.count_all_orders(status=status_filter)
-    return make_paginated_response(
-        items=orders,
-        total=total_count,
-        page=(skip // limit) + 1,
-        page_size=limit,
-        message="获取全部订单列表成功"
-    )
 
 
 @router.post("/search", summary="Order Search")

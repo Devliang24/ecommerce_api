@@ -13,7 +13,8 @@ class TestOrders:
     def test_checkout_order(self, base_url, demo_headers):
         """测试下单结账"""
         # 先确保购物车中有商品
-        products_response = requests.get(f"{base_url}/api/v1/products/")
+        search_data = {"skip": 0, "limit": 10}
+        products_response = requests.post(f"{base_url}/api/v1/products/search", json=search_data)
         products_data = assert_success_response(products_response)
         
         if products_data["data"]["items"]:
@@ -42,13 +43,19 @@ class TestOrders:
 
     def test_get_user_orders(self, base_url, demo_headers):
         """测试获取用户订单列表"""
-        response = requests.get(f"{base_url}/api/v1/orders/", headers=demo_headers)
+        search_data = {
+            "skip": 0,
+            "limit": 20,
+            "sort_by": "created_at",
+            "sort_order": "desc"
+        }
+        response = requests.post(f"{base_url}/api/v1/orders/search", json=search_data, headers=demo_headers)
         data = assert_success_response(response)
-        
+
         # 检查分页结构
         assert "items" in data["data"]
         assert "total" in data["data"]
-        
+
         orders = data["data"]["items"]
         print(f"✅ 获取用户订单成功: {len(orders)} 个订单")
 
@@ -68,13 +75,19 @@ class TestOrders:
 
     def test_admin_get_all_orders(self, base_url, admin_headers):
         """测试管理员获取所有订单"""
-        response = requests.get(f"{base_url}/api/v1/orders/admin/all", headers=admin_headers)
+        search_data = {
+            "skip": 0,
+            "limit": 20,
+            "sort_by": "created_at",
+            "sort_order": "desc"
+        }
+        response = requests.post(f"{base_url}/api/v1/orders/admin/search", json=search_data, headers=admin_headers)
         data = assert_success_response(response)
-        
+
         # 检查分页结构
         assert "items" in data["data"]
         assert "total" in data["data"]
-        
+
         orders = data["data"]["items"]
         print(f"✅ 管理员获取所有订单成功: {len(orders)} 个订单")
 
@@ -86,6 +99,7 @@ class TestOrders:
 
     def test_orders_unauthorized(self, base_url):
         """测试未授权访问订单"""
-        response = requests.get(f"{base_url}/api/v1/orders/")
+        search_data = {"skip": 0, "limit": 10}
+        response = requests.post(f"{base_url}/api/v1/orders/search", json=search_data)
         assert_error_response(response, 401)
         print("✅ 未授权访问订单正确被拒绝")
