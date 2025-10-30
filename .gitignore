@@ -231,5 +231,8 @@ alembic/versions/*.pyc
 # Claude Code specific
 .claude/
 
+# Accidental tilde home mirror
+~/
+
 # Internal documentation (optional - uncomment to exclude)
 # docs/internal/
