@@ -1,18 +1,13 @@
-# 轻量化电商API容器
+# E-commerce API with MySQL Container
 FROM python:3.11-slim
 
 WORKDIR /app
 
-# 最小化依赖安装 - 使用清华源加速
-RUN pip install --no-cache-dir -i https://pypi.tuna.tsinghua.edu.cn/simple \
-    fastapi==0.104.1 \
-    uvicorn==0.24.0 \
-    python-jose[cryptography]==3.3.0 \
-    bcrypt==4.0.1 \
-    python-multipart==0.0.6 \
-    pydantic-settings==2.1.0 \
-    email-validator==2.0.0 \
-    watchfiles==0.21.0
+# Copy requirements file
+COPY requirements.txt .
+
+# Install dependencies - 使用清华源加速
+RUN pip install --no-cache-dir -i https://pypi.tuna.tsinghua.edu.cn/simple -r requirements.txt
 
 # 复制应用代码
 COPY app/ app/
@@ -21,9 +16,7 @@ COPY app/ app/
 EXPOSE 9099
 
 # 设置环境变量
-ENV USE_MOCK_DB=true
-ENV USE_MOCK_REDIS=true
-ENV PROJECT_NAME="E-commerce API Core Edition"
+ENV PROJECT_NAME="E-commerce API MySQL Edition"
 ENV SECRET_KEY="lightweight-ecommerce-api-secret-key-for-jwt-signing-2024"
 ENV ALGORITHM="HS256"
 ENV ACCESS_TOKEN_EXPIRE_MINUTES="30"
@@ -32,7 +25,7 @@ ENV ENVIRONMENT="development"
 ENV DEBUG="True"
 ENV API_V1_STR="/api/v1"
 ENV BACKEND_CORS_ORIGINS="[\"*\"]"
-ENV DESCRIPTION="轻量化电商API - 17个核心接口"
+ENV DESCRIPTION="E-commerce API with MySQL 5.7 Database"
 
 # 启动应用
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "9099"]

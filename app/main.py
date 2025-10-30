@@ -153,12 +153,22 @@ async def general_exception_handler(request: Request, exc: Exception):
 async def health_check():
     """Health check endpoint with unified response format"""
     try:
+        # Detect database type from DATABASE_URL
+        db_type = "unknown"
+        if settings.DATABASE_URL:
+            if "mysql" in settings.DATABASE_URL:
+                db_type = "mysql"
+            elif "postgresql" in settings.DATABASE_URL:
+                db_type = "postgresql"
+            elif "sqlite" in settings.DATABASE_URL:
+                db_type = "sqlite"
+        
         health_data = {
             "status": "healthy",
             "service": settings.PROJECT_NAME,
             "version": settings.VERSION,
             "environment": settings.ENVIRONMENT,
-            "database": "sqlite",
+            "database": db_type,
             "timestamp": datetime.now().isoformat()
         }
         
