@@ -7,6 +7,7 @@ from app.core.deps_loader import (
 )
 from app.api.deps import get_current_admin_user
 from app.schemas.product import ProductCreate
+from app.schemas.product_search import ProductSearchRequest, ProductQuickSearchRequest
 from app.models.user import User
 from app.core.utils import make_response, make_paginated_response
 from app.repositories.category import CategoryRepository
@@ -182,6 +183,113 @@ async def search_products(
         page=(skip // limit) + 1,
         page_size=limit,
         message="搜索产品成功"
+    )
+
+
+@router.post("/search", summary="Advanced Product Search")
+async def search_products_post(
+    search_request: ProductSearchRequest,
+    product_repo: ProductRepository = Depends(get_product_repository),
+):
+    """
+    Advanced product search with complex filtering using POST request.
+
+    **Preferred for complex searches** with multiple filters, long search terms,
+    or when URL length limitations are a concern.
+
+    **Request Body:**
+    - **search**: Search term for product name and description (max 500 chars)
+    - **category_id**: Filter by specific category
+    - **min_price/max_price**: Price range filters
+    - **in_stock**: Filter by stock availability
+    - **sort_by/sort_order**: Sorting options
+    - **skip/limit**: Pagination parameters
+
+    **Advantages over GET:**
+    - No URL length limitations
+    - Better handling of special characters and international text
+    - Cleaner request structure for complex filters
+    - More secure for sensitive search terms
+
+    **Responses:**
+    - **200**: Search completed successfully
+    - **400**: Invalid search parameters
+    """
+    # Validate price range
+    if (search_request.min_price is not None and
+        search_request.max_price is not None and
+        search_request.min_price > search_request.max_price):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="min_price cannot be greater than max_price"
+        )
+
+    # Get products with filters
+    products = await product_repo.get_products(
+        skip=search_request.skip,
+        limit=search_request.limit,
+        category_id=search_request.category_id,
+        min_price=search_request.min_price,
+        max_price=search_request.max_price,
+        in_stock_only=search_request.in_stock,
+        search=search_request.search,
+        sort_by=search_request.sort_by,
+        sort_order=search_request.sort_order.value
+    )
+
+    # Get total count for pagination
+    total_count = await product_repo.count_products(
+        category_id=search_request.category_id,
+        min_price=search_request.min_price,
+        max_price=search_request.max_price,
+        in_stock_only=search_request.in_stock,
+        search=search_request.search
+    )
+
+    return make_paginated_response(
+        items=products,
+        total=total_count,
+        page=(search_request.skip // search_request.limit) + 1,
+        page_size=search_request.limit,
+        message="产品搜索成功"
+    )
+
+
+@router.post("/quick-search", summary="Quick Product Search")
+async def quick_search_products_post(
+    search_request: ProductQuickSearchRequest,
+    product_repo: ProductRepository = Depends(get_product_repository),
+):
+    """
+    Quick product search by keyword using POST request.
+
+    **Ideal for search bars** with potentially long search terms or special characters.
+
+    **Request Body:**
+    - **q**: Search keyword (1-500 characters)
+    - **skip/limit**: Pagination parameters
+
+    **Advantages over GET:**
+    - Handles long search terms without URL length limits
+    - Better support for special characters and international text
+    - Cleaner URL structure
+
+    **Responses:**
+    - **200**: Search completed successfully
+    - **400**: Invalid search parameters
+    """
+    items = await product_repo.search_products(
+        search_request.q,
+        skip=search_request.skip,
+        limit=search_request.limit
+    )
+    total = await product_repo.count_search_results(search_request.q)
+    return make_paginated_response(
+        items=items,
+        total=total,
+        page=(search_request.skip // search_request.limit) + 1,
+        page_size=search_request.limit,
+        message="快速搜索产品成功"
     )
 
 

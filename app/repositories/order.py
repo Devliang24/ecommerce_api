@@ -116,16 +116,28 @@ class OrderRepository:
             stmt = stmt.where(OrderORM.owner_id == user_id)
         return stmt
 
+    def _apply_sorting(self, stmt: Select, sort_by: str = "created_at", sort_order: str = "desc") -> Select:
+        """Apply sorting to the query"""
+        sort_column = getattr(OrderORM, sort_by, OrderORM.created_at)
+        if sort_order.lower() == "asc":
+            stmt = stmt.order_by(sort_column.asc())
+        else:
+            stmt = stmt.order_by(sort_column.desc())
+        return stmt
+
     async def get_user_orders(
         self,
         user_id: int,
         skip: int = 0,
         limit: int = 20,
+        sort_by: str = "created_at",
+        sort_order: str = "desc",
         **filters,
     ) -> List[OrderModel]:
         stmt = self._order_query()
         stmt = self._apply_filters(stmt, user_id=user_id, **filters)
-        stmt = stmt.order_by(OrderORM.created_at.desc()).offset(skip).limit(limit)
+        stmt = self._apply_sorting(stmt, sort_by, sort_order)
+        stmt = stmt.offset(skip).limit(limit)
         result = await self.session.execute(stmt)
         return [_to_order_model(order) for order in result.scalars().unique().all()]
 
@@ -133,11 +145,14 @@ class OrderRepository:
         self,
         skip: int = 0,
         limit: int = 20,
+        sort_by: str = "created_at",
+        sort_order: str = "desc",
         **filters,
     ) -> List[OrderModel]:
         stmt = self._order_query()
         stmt = self._apply_filters(stmt, **filters)
-        stmt = stmt.order_by(OrderORM.created_at.desc()).offset(skip).limit(limit)
+        stmt = self._apply_sorting(stmt, sort_by, sort_order)
+        stmt = stmt.offset(skip).limit(limit)
         result = await self.session.execute(stmt)
         return [_to_order_model(order) for order in result.scalars().unique().all()]
 

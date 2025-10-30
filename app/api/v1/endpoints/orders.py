@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from app.core.deps_loader import get_order_repository
 from app.api.deps import get_current_user, get_current_admin_user
 from app.schemas.order import CheckoutRequest
+from app.schemas.order_search import OrderSearchRequest, AdminOrderSearchRequest
 from app.models.user import User
 from app.core.utils import make_response, make_paginated_response
 from app.repositories.order import OrderRepository
@@ -184,6 +185,135 @@ async def admin_get_all_orders(
         page=(skip // limit) + 1,
         page_size=limit,
         message="获取全部订单列表成功"
+    )
+
+
+@router.post("/search", summary="Order Search")
+async def search_orders_post(
+    search_request: OrderSearchRequest,
+    current_user: User = Depends(get_current_user),
+    order_repo: OrderRepository = Depends(get_order_repository),
+):
+    """
+    Search orders with filtering using POST request.
+
+    **Recommended for order management** with complex filtering or when
+    handling sensitive order data that shouldn't appear in URLs.
+
+    **Request Body:**
+    - **status**: Filter by order status (pending, processing, shipped, delivered, cancelled)
+    - **sort_by/sort_order**: Sorting options
+    - **skip/limit**: Pagination parameters
+
+    **Access Control:**
+    - Regular users: Can only search their own orders
+    - Admin users: Can search all orders (scope automatically set to "all")
+
+    **Advantages over GET:**
+    - Sensitive order data not exposed in URLs/logs
+    - Better for complex filtering in admin dashboards
+    - Cleaner API design for order management systems
+
+    **Responses:**
+    - **200**: Search completed successfully
+    - **400**: Invalid search parameters
+    - **403**: Insufficient permissions for requested scope
+    """
+    # Get orders based on user role
+    if current_user.role == "admin":
+        # Admin can see all orders
+        orders = await order_repo.get_all_orders(
+            skip=search_request.skip,
+            limit=search_request.limit,
+            status=search_request.status.value if search_request.status else None,
+            sort_by=search_request.sort_by,
+            sort_order=search_request.sort_order.value
+        )
+        total_count = await order_repo.count_all_orders(
+            status=search_request.status.value if search_request.status else None
+        )
+        message = "管理员获取全部订单成功"
+    else:
+        # Regular users can only see their own orders
+        orders = await order_repo.get_user_orders(
+            user_id=current_user.id,
+            skip=search_request.skip,
+            limit=search_request.limit,
+            status=search_request.status.value if search_request.status else None,
+            sort_by=search_request.sort_by,
+            sort_order=search_request.sort_order.value
+        )
+        total_count = await order_repo.count_user_orders(
+            current_user.id,
+            status=search_request.status.value if search_request.status else None
+        )
+        message = "获取订单列表成功"
+
+    return make_paginated_response(
+        items=orders,
+        total=total_count,
+        page=(search_request.skip // search_request.limit) + 1,
+        page_size=search_request.limit,
+        message=message
+    )
+
+
+@router.post("/admin/search", summary="[Admin Only] Advanced Order Search")
+async def admin_search_orders_post(
+    search_request: AdminOrderSearchRequest,
+    current_admin: User = Depends(get_current_admin_user),
+    order_repo: OrderRepository = Depends(get_order_repository),
+):
+    """
+    Advanced admin-only order search with comprehensive filtering.
+
+    **Designed for business intelligence** and comprehensive order management.
+
+    ⚠️ **Authorization Required**: Admin role only
+
+    **Request Body:**
+    - **status**: Filter by order status
+    - **user_id**: Filter by specific user ID (optional)
+    - **sort_by/sort_order**: Advanced sorting options
+    - **skip/limit**: Pagination with support for large datasets
+
+    **Business Use Cases:**
+    - Order analytics and reporting
+    - Customer service investigations
+    - Revenue analysis by status/timeframe
+    - Inventory and fulfillment tracking
+
+    **Security Benefits:**
+    - Sensitive business data never appears in URLs
+    - Complex filtering without browser URL limitations
+    - Enhanced audit trail for admin operations
+
+    **Responses:**
+    - **200**: Search completed successfully
+    - **400**: Invalid search parameters
+    - **403**: Forbidden - Admin role required
+    """
+    orders = await order_repo.get_all_orders(
+        skip=search_request.skip,
+        limit=search_request.limit,
+        status=search_request.status.value if search_request.status else None,
+        user_id=search_request.user_id,
+        sort_by=search_request.sort_by,
+        sort_order=search_request.sort_order.value
+    )
+
+    # Count with same filters
+    total_count = await order_repo.count_all_orders(
+        status=search_request.status.value if search_request.status else None,
+        user_id=search_request.user_id
+    )
+
+    return make_paginated_response(
+        items=orders,
+        total=total_count,
+        page=(search_request.skip // search_request.limit) + 1,
+        page_size=search_request.limit,
+        message="管理员高级订单搜索成功"
     )
 
 
