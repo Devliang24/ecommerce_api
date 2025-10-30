@@ -97,7 +97,7 @@ async def create_product(
     )
 
 
-@router.get("/")
+@router.get("/", deprecated=True, summary="Legacy Product List - Use POST /search instead")
 async def get_products(
     skip: int = Query(0, ge=0, description="Number of products to skip"),
     limit: int = Query(20, ge=1, le=100, description="Number of products to return"),
@@ -165,7 +165,7 @@ async def get_products(
     )
 
 
-@router.get("/search")
+@router.get("/search", deprecated=True, summary="Legacy Product Search - Use POST /search instead")
 async def search_products(
     q: str = Query("", description="Search keyword"),
     skip: int = Query(0, ge=0),

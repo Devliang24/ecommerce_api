@@ -1,5 +1,5 @@
 from typing import Any, Dict, Optional
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, status, Query, Request
 
 from app.core.deps_loader import get_order_repository
 from app.api.deps import get_current_user, get_current_admin_user
@@ -86,7 +86,7 @@ async def checkout_order(
     return make_response(success=True, code=201, message="订单创建成功", data=order)
 
 
-@router.get("/")
+@router.get("/", deprecated=True, summary="Legacy Order List - Use POST /search instead")
 async def get_orders(
     skip: int = Query(0, ge=0, description="Number of orders to skip"),
     limit: int = Query(20, ge=1, le=100, description="Number of orders to return"),
@@ -158,8 +158,9 @@ async def get_orders(
     )
 
 
-@router.get("/admin/all")
+@router.get("/admin/all", deprecated=True, summary="Legacy Admin Orders - Use POST /admin/search instead")
 async def admin_get_all_orders(
+    request: Request,
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
     status_filter: Optional[str] = Query(None, alias="status"),
@@ -170,6 +171,8 @@ async def admin_get_all_orders(
 ):
     """
     Admin-only: get all orders (兼容测试/旧版路由)。
+
+    ⚠️ **DEPRECATED**: Use POST /api/v1/orders/admin/search instead for better security.
     """
     orders = await order_repo.get_all_orders(
         skip=skip,
